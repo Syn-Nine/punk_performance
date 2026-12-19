@@ -23,9 +23,12 @@ ROOT = Path(__file__).resolve().parent
 HARNESS = Path("test/perf/runtime/harness.py")
 COLORS = ("#005e83", "#a54019")
 REGRESSION_PERCENT = 5
+VM_C3_RATIO = "vm_c3_ratio"
 METRICS = {
     ("ns_per_call", "mean"): "Mean time per call (ns)",
     ("execution_seconds", "p90"): "p90 execution time (ms)",
+    ("c3_seconds", "p90"): "p90 direct C3 loop (ms)",
+    (VM_C3_RATIO, "p90"): "p90 paired VM / C3 runtime ratio",
     ("control_seconds", "p90"): "p90 precomputed control (ms)",
     ("renderer_flush_seconds", "p90"): "p90 renderer submission and flush (ms)",
     ("presentation_seconds", "p90"): "p90 presentation (ms)",
@@ -40,6 +43,7 @@ METRICS = {
     ("long_mutation_seconds", "p90"): "p90 first mutation of long strings (ms)",
 }
 EXTRA_TIMINGS = {
+    "c3_seconds": "Direct C3 loop",
     "control_seconds": "Precomputed control",
     "renderer_flush_seconds": "Renderer submission and flush",
     "presentation_seconds": "Presentation",
@@ -112,6 +116,13 @@ def load_case(case_id):
         (metric["id"], metric["summary"]) not in METRICS for metric in case["metrics"]
     ):
         raise ValueError(f"unsupported metrics in {path}")
+    metric_ids = {metric["id"] for metric in case["metrics"]}
+    score_metric = case.get("score_metric", "execution_seconds")
+    if score_metric == VM_C3_RATIO:
+        if not {VM_C3_RATIO, "c3_seconds"} <= metric_ids:
+            raise ValueError(f"VM / C3 scoring requires both ratio and direct C3 metrics in {path}")
+    elif score_metric != "execution_seconds" or VM_C3_RATIO in metric_ids:
+        raise ValueError(f"unsupported score metric in {path}")
     if any(key not in ALLOCATION_METRICS for key in case.get("allocation_metrics", [])):
         raise ValueError(f"unsupported allocation metrics in {path}")
     if "drawing" in case:
@@ -171,8 +182,7 @@ def measure(executables, harness, case, staging):
             if screenshot is not None:
                 screenshots[index] = read_sdl_bmp(screenshot)
         completed = batch + 1
-        if completed == 1 or completed % 5 == 0 or completed == batches:
-            progress(f"  {case['id']} completed {completed}/{batches} {unit}")
+
     allocations = {key: [] for key in allocation_keys}
     if allocation_keys:
         progress(f"  {case['id']} profiling allocations separately")
@@ -201,10 +211,11 @@ def paired_change(runs):
     return fmean(changes), means[125], means[4874]
 
 
-def cdf(series, labels, title, budget_ms=None):
+def cdf(series, labels, title, budget_ms=None, *, ratio=False):
     width, height = 720, 260
     left, right, top, bottom = 60, 690, 15, 210
-    limit = max(budget_ms or 0, *(max(values) * 1000 for values in series)) * 1.05
+    scale = 1 if ratio else 1000
+    limit = max(budget_ms or 0, *(max(values) * scale for values in series)) * 1.05
 
     def point(x, cumulative):
         return f"{left + x / limit * (right - left):.2f},{bottom - cumulative * (bottom - top):.2f}"
@@ -227,13 +238,14 @@ def cdf(series, labels, title, budget_ms=None):
     for values, label, color in zip(series, labels, COLORS):
         points = [point(0, 0)]
         seen = 0
-        for seconds, count in sorted(Counter(values).items()):
-            points.append(point(seconds * 1000, seen / len(values)))
+        for value, count in sorted(Counter(values).items()):
+            points.append(point(value * scale, seen / len(values)))
             seen += count
-            points.append(point(seconds * 1000, seen / len(values)))
+            points.append(point(value * scale, seen / len(values)))
         points.append(point(limit, 1))
         svg.append(f'<polyline points="{" ".join(points)}" fill="none" stroke="{color}" stroke-width="2"><title>{label}</title></polyline>')
-    svg.append('<text x="375" y="251" text-anchor="middle">Execution time (ms)</text></svg>')
+    axis = "VM / C3 runtime (×)" if ratio else "Execution time (ms)"
+    svg.append(f'<text x="375" y="251" text-anchor="middle">{axis}</text></svg>')
     legend = "".join(
         f'<span style="color:{color}">{label} (n={len(values):,})</span> '
         for label, color, values in zip(labels, COLORS, series)
@@ -243,6 +255,16 @@ def cdf(series, labels, title, budget_ms=None):
 
 def flatten_batches(runs):
     return [[value for batch in run for value in batch] for run in runs]
+
+
+def score_batches(case, runs, extra):
+    if case.get("score_metric") != VM_C3_RATIO:
+        return runs
+    # Pair the VM and direct C3 loops within each execution before taking p90.
+    return [
+        [[vm / c3 for vm, c3 in zip(vm_batch, c3_batch)] for vm_batch, c3_batch in zip(vm_run, c3_run)]
+        for vm_run, c3_run in zip(runs, extra["c3_seconds"])
+    ]
 
 
 def budget_score(statistic, values):
@@ -255,21 +277,24 @@ def budget_status(score, limit):
 
 def summary_report(results, compare):
     if compare:
-        headings = ("Test", "Baseline p90 (ms)", "Candidate p90 (ms)", "p90 change",
+        headings = ("Test", "Baseline p90", "Candidate p90", "p90 change",
                     "Budget", "Baseline status", "Candidate status")
-        legend = f"Light red marks a candidate p90 slowdown greater than {REGRESSION_PERCENT}%."
+        legend = f"Light red marks a candidate p90 score more than {REGRESSION_PERCENT}% higher than the baseline."
     else:
-        headings = ("Test", "p90 (ms)", "Budget", "Status")
+        headings = ("Test", "p90 score", "Budget", "Status")
         legend = "Light red marks tests that exceeded their runtime budget."
     header = "".join(f'<th scope="col">{heading}</th>' for heading in headings)
     rows = []
-    for case, (runs, _, _, _) in results:
+    for case, (runs, extra, _, _) in results:
         series = flatten_batches(runs)
-        scores = [percentile90(values) for values in series]
+        scores = [percentile90(values) for values in flatten_batches(score_batches(case, runs, extra))]
         limit = case["max_execution_seconds"]
         statistic = case["budget_statistic"]
         statuses = [budget_status(budget_score(statistic, values), limit) for values in series]
-        cells = [f"{score * 1000:.4f}" for score in scores]
+        if case.get("score_metric") == VM_C3_RATIO:
+            cells = [f"{score:.2f}×" for score in scores]
+        else:
+            cells = [f"{score * 1000:.4f} ms" for score in scores]
         if compare:
             baseline, candidate = scores
             delta = 100 * (candidate / baseline - 1)
@@ -294,6 +319,9 @@ def case_report(case, result, labels):
     runs, extra, screenshots, allocations = result
     series = flatten_batches(runs)
     extra_series = {key: flatten_batches(values) for key, values in extra.items()}
+    ratio = case.get("score_metric") == VM_C3_RATIO
+    scoring_runs = score_batches(case, runs, extra)
+    score_series = flatten_batches(scoring_runs) if ratio else series
     title = "Script draw submission" if screenshots else case.get("primary_timing", "Execution time")
     budget = case["max_execution_seconds"]
     stat = case["budget_statistic"]
@@ -308,6 +336,8 @@ def case_report(case, result, labels):
         label = METRICS[key]
         if key[0] == "ns_per_call":
             values = [f"{fmean(x) * 1e9 / case['calls_per_execution']:.2f}" for x in series]
+        elif key[0] == VM_C3_RATIO:
+            values = [f"{percentile90(x):.2f}×" for x in score_series]
         else:
             values = [f"{percentile90(x) * 1000:.4f}" for x in extra_series.get(key[0], series)]
             if key[0] == "execution_seconds":
@@ -330,15 +360,22 @@ def case_report(case, result, labels):
     )
     change = ""
     if len(runs) == 2:
-        estimate, low, high = paired_change(runs)
+        estimate, low, high = paired_change(scoring_runs)
+        comparison_label = "ratio" if ratio else "runtime"
         change = (
-            f"<p>Mean paired runtime change <strong>{estimate:+.2f}%</strong> "
+            f"<p>Mean paired {comparison_label} change <strong>{estimate:+.2f}%</strong> "
             f"(95% paired bootstrap interval {low:+.2f}% to {high:+.2f}%, "
             f"{len(runs[0])} process pairs). Negative favors the candidate.</p>"
         )
     groups = "".join(f"<h{level}>{escape(part)}</h{level}>" for level, part in enumerate(case["section_path"], 2))
     counts = case["sampling"]
-    charts = cdf(series, labels, title, budget * 1000)
+    score_note = ""
+    charts = ""
+    if ratio:
+        score_note = ("<p>The score is the p90 of paired VM time ÷ direct C3 time. "
+                      "Lower is better. 1.00× indicates parity. The budget applies to VM loop time.</p>")
+        charts = cdf(score_series, labels, "Paired VM / C3 runtime ratio", ratio=True)
+    charts += cdf(series, labels, title, budget * 1000)
     charts += "".join(cdf(values, labels, EXTRA_TIMINGS[key]) for key, values in extra_series.items())
     frames = image_report(screenshots, labels, case["drawing"]["diff_tolerance"]) if screenshots else ""
     return (
@@ -347,7 +384,8 @@ def case_report(case, result, labels):
         f'{counts["batches"]} processes per checkout, {counts["executions_per_batch"]} timed and '
         f'{counts["warmup_executions"]} discarded warmup executions per process.</p>'
         f'<table><thead><tr><th>Metric</th>{headers}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
-        f'{allocation_note}{change}{charts}{frames}<p><a href="#top">Back to top</a></p></section>'
+        f'{score_note}{allocation_note}{change}{charts}{frames}'
+        f'<p><a class="back-to-top" href="#top">Back to top</a></p></section>'
     )
 
 
@@ -387,9 +425,9 @@ h1, h2, h3, h4, h5 {{ line-height: 1.25; }} h5 {{ font-size: 1.15rem; }}
 table {{ width: 100%; border-collapse: collapse; }} td, th {{ padding: .45rem .8rem; border-bottom: 1px solid #cbd3d9; text-align: left; }}
 #summary tbody tr {{ cursor: pointer; }}
 #summary {{ font-size: .92rem; }}
-#summary a {{ color: #155a70; }}
-#summary a:visited {{ color: #574578; }}
-#summary a:hover, #summary a:focus-visible {{ color: #093f55; }}
+#summary a, .back-to-top {{ color: #155a70; }}
+#summary a:visited, .back-to-top:visited {{ color: #574578; }}
+#summary a:hover, #summary a:focus-visible, .back-to-top:hover, .back-to-top:focus-visible {{ color: #093f55; }}
 #summary tbody tr:hover a, #summary tbody tr:focus-within a {{ text-decoration-thickness: .16em; }}
 #summary tr.flagged {{ background: #fce8e8; }}
 figure {{ margin: 1.2rem 0; }} svg {{ width: 100%; background: #f6f8fa; }} svg text {{ font-size: 12px; }}
@@ -444,6 +482,7 @@ def main():
         cases = [load_case(case_id) for case_id in sorted(set(case_ids), key=lambda x: tuple(map(int, x.split("."))))]
         drawing = any("drawing" in case for case in cases)
         allocations = any(case.get("allocation_metrics") for case in cases)
+        native_baseline = any(case.get("score_metric") == VM_C3_RATIO for case in cases)
         metadata = {
             "checkouts": [source_metadata(path) for path in checkouts],
             "compiler": command([compiler, "--version"]).splitlines()[0],
@@ -466,6 +505,8 @@ def main():
                     build_args.append("--drawing")
                 if allocations:
                     build_args.append("--allocations")
+                if native_baseline:
+                    build_args.append("--native-baseline")
                 executables.append(command(build_args, timeout=190))
                 progress(f"  {label} build complete")
             results = [(case, measure(executables, harness, case, Path(staging))) for case in cases]

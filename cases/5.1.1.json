@@ -1,0 +1,26 @@
+{
+  "id": "5.1.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.1 VM Dispatch and Direct C3 Baselines"
+  ],
+  "title": "Direct C3 and VM-to-Native Call Baselines",
+  "purpose": "Call the same C3 function 4,096 times from a Punk VM loop and a direct C3 loop, using the same inputs and checked results. The execution budget applies to the VM loop.",
+  "fixture": "fixtures/native_call_baselines.punk",
+  "calls_per_execution": 4096,
+  "primary_timing": "VM loop",
+  "score_metric": "vm_c3_ratio",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {"id": "vm_c3_ratio", "summary": "p90"},
+    {"id": "execution_seconds", "summary": "p90"},
+    {"id": "c3_seconds", "summary": "p90"}
+  ]
+}

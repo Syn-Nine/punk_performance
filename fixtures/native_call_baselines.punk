@@ -1,0 +1,38 @@
+game "Direct C3 and VM-to-Native Call Baselines"
+
+const int CALLS = 4096
+int perf_calls = CALLS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_c3_seconds = []
+
+fn vm_loop(int seed, int& checksum) -> float {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..CALLS {
+        total += perf::baseline_call(seed + i)
+    }
+    float elapsed = chrono::monotonic() - started
+    checksum = total
+    return elapsed
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 17 + tick % 251
+    int checksum = 0
+    float vm_seconds = 0.0
+    obj direct = {}
+    if tick % 2 == 0 {
+        vm_seconds = vm_loop(seed, &checksum)
+        direct = perf::direct_loop(seed, CALLS)
+    } else {
+        direct = perf::direct_loop(seed, CALLS)
+        vm_seconds = vm_loop(seed, &checksum)
+    }
+    if checksum != (direct.checksum as int) {
+        perf_bad += 1
+    }
+    perf_seconds.push(vm_seconds)
+    perf_c3_seconds.push((direct.elapsed_ns as int) / 1000000000.0)
+}
