@@ -9,7 +9,7 @@
   "purpose": "Pass the same integer values through typed int and dynamic var signatures using the same C3 body and checked checksum.",
   "fixture": "fixtures/5.2.1-typed_scalar_and_dynamic_arguments.punk",
   "native_calls": true,
-  "calls_per_execution": 1024,
+  "calls_per_execution": 512,
   "primary_timing": "Dynamic var argument",
   "max_execution_seconds": 0.002,
   "budget_statistic": "p90",

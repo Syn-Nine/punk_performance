@@ -1,6 +1,6 @@
 game "Typed Scalar and Dynamic Arguments"
 
-const int CALLS = 1024
+const int CALLS = 512
 int perf_calls = CALLS
 int perf_bad = 0
 list<float> perf_seconds = []

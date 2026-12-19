@@ -8,7 +8,7 @@
   "title": "Small Scripted Function Calls",
   "purpose": "Run the same small state transition through a Punk function and a C3 function. The optimized C3 build may inline the per-operation function.",
   "fixture": "fixtures/5.6.2-small_scripted_function_calls.punk",
-  "calls_per_execution": 4096,
+  "calls_per_execution": 512,
   "native_workloads": true,
   "primary_timing": "Punk workload",
   "score_metric": "vm_c3_ratio",

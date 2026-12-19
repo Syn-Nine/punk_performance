@@ -1,6 +1,6 @@
 game "Direct C3 and VM-to-Native Call Baselines"
 
-const int CALLS = 4096
+const int CALLS = 512
 int perf_calls = CALLS
 int perf_bad = 0
 list<float> perf_seconds = []

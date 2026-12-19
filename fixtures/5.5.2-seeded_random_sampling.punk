@@ -1,7 +1,7 @@
 // Precompute the control sequence once, then reseed before each timed RNG loop.
 game "Seeded Random Sampling"
 
-int perf_calls = 1000
+int perf_calls = 512
 int perf_bad = 0
 list<float> perf_seconds = []
 list<float> perf_control_seconds = []
@@ -9,7 +9,7 @@ list<float> perf_control_seconds = []
 fn control_samples() -> list<int> {
     random::srand(12345)
     list<int> values = []
-    for i in 0..1000 {
+    for i in 0..perf_calls {
         values.push(rand(0, 1000))
     }
     return values

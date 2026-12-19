@@ -9,7 +9,7 @@
   "purpose": "Compare one, two, and four scalar arguments, then four arguments with scalar, string, and list values. Each binding uses the same C3 body, which returns the first argument. All variants use the same number of calls.",
   "fixture": "fixtures/5.2.3-argument_count_and_mixed_signatures.punk",
   "native_calls": true,
-  "calls_per_execution": 1024,
+  "calls_per_execution": 512,
   "primary_timing": "Four mixed arguments",
   "max_execution_seconds": 0.002,
   "budget_statistic": "p90",

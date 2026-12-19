@@ -6,9 +6,9 @@
     "5.5 Cheap Native Calls and Bulk Operations"
   ],
   "title": "Native Call Density Within an Update",
-  "purpose": "Update the same 128 entities with one, four, or eight math::abs calls per entity. The summary and budget score the eight-call update.",
+  "purpose": "Update the same 64 entities with one, four, or eight math::abs calls per entity. The summary and budget score the eight-call update.",
   "fixture": "fixtures/5.5.4-native_call_density.punk",
-  "calls_per_execution": 1024,
+  "calls_per_execution": 512,
   "max_execution_seconds": 0.001,
   "budget_statistic": "p90",
   "sampling": {

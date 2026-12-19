@@ -1,6 +1,6 @@
 game "String Processing"
 
-const int OPERATIONS = 2048
+const int OPERATIONS = 512
 const int WORKLOAD = 9
 int perf_calls = OPERATIONS
 int perf_bad = 0

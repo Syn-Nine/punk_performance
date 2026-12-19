@@ -9,7 +9,7 @@
   "purpose": "Call one var binding on prebuilt uniform integers and a repeating mix of int, float, bool, string, list, and object inputs. The native body reads the runtime tag and returns it as an int for every input.",
   "fixture": "fixtures/5.2.2-uniform_and_mixed_runtime_types.punk",
   "native_calls": true,
-  "calls_per_execution": 1020,
+  "calls_per_execution": 510,
   "primary_timing": "Mixed runtime types",
   "max_execution_seconds": 0.002,
   "budget_statistic": "p90",

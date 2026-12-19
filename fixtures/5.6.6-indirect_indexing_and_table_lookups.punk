@@ -1,6 +1,6 @@
 game "Indirect Indexing and Table Lookups"
 
-const int OPERATIONS = 4096
+const int OPERATIONS = 512
 const int WORKLOAD = 5
 int perf_calls = OPERATIONS
 int perf_bad = 0

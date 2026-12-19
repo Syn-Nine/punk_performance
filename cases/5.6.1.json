@@ -8,7 +8,7 @@
   "title": "Scalar Arithmetic and Local Updates",
   "purpose": "Integrate a bounded integer position and velocity using inexpensive local arithmetic. C3 keeps both state values in registers.",
   "fixture": "fixtures/5.6.1-scalar_arithmetic_and_local_updates.punk",
-  "calls_per_execution": 4096,
+  "calls_per_execution": 512,
   "native_workloads": true,
   "primary_timing": "Punk workload",
   "score_metric": "vm_c3_ratio",

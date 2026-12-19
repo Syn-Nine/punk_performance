@@ -8,7 +8,7 @@
   "title": "Branch-Heavy Loops",
   "purpose": "Reduce the same deterministic four-way branch stream with an identical accumulator and result.",
   "fixture": "fixtures/5.6.3-branch_heavy_loops.punk",
-  "calls_per_execution": 4096,
+  "calls_per_execution": 512,
   "native_workloads": true,
   "primary_timing": "Punk workload",
   "score_metric": "vm_c3_ratio",

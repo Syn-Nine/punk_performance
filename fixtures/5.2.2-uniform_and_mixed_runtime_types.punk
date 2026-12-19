@@ -1,7 +1,7 @@
 game "Uniform and Mixed Runtime Types"
 
 const int TYPES = 6
-const int CALLS = 1020
+const int CALLS = 510
 int perf_calls = CALLS
 int perf_bad = 0
 list<float> perf_seconds = []

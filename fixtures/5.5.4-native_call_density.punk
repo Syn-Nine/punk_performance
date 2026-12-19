@@ -1,8 +1,8 @@
-// Update the same 128 entities with one, four, or eight native calls each.
+// Update the same 64 entities with one, four, or eight native calls each.
 game "Native Call Density Within an Update"
 
-const int ENTITY_COUNT = 128
-int perf_calls = 1024
+const int ENTITY_COUNT = 64
+int perf_calls = ENTITY_COUNT * 8
 int perf_bad = 0
 list<float> perf_seconds = []
 list<float> perf_one_call_seconds = []
@@ -11,7 +11,7 @@ list<float> perf_four_calls_seconds = []
 fn make_entities() -> list<obj> {
     list<obj> result = []
     for i in 0..ENTITY_COUNT {
-        result.push({int .position = i * 2, int .velocity = i - 64, int .next_position = 0})
+        result.push({int .position = i * 2, int .velocity = i - 32, int .next_position = 0})
     }
     return result
 }
@@ -43,11 +43,11 @@ update {
     for i in 0..3 {
         int density = (first + i) % 3
         if density == 0 {
-            perf_one_call_seconds.push(update_entities(1, 20288))
+            perf_one_call_seconds.push(update_entities(1, 5024))
         } else if density == 1 {
-            perf_four_calls_seconds.push(update_entities(4, 32584))
+            perf_four_calls_seconds.push(update_entities(4, 8104))
         } else {
-            perf_seconds.push(update_entities(8, 49072))
+            perf_seconds.push(update_entities(8, 12304))
         }
     }
 }

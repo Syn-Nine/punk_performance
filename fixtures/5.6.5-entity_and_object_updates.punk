@@ -1,6 +1,6 @@
 game "Entity and Object Updates"
 
-const int OPERATIONS = 1024
+const int OPERATIONS = 512
 const int WORKLOAD = 4
 int perf_calls = OPERATIONS
 int perf_bad = 0

@@ -1,6 +1,6 @@
 game "Temporary Containers and Retained Results"
 
-const int OPERATIONS = 1024
+const int OPERATIONS = 512
 const int WORKLOAD = 8
 int perf_calls = OPERATIONS
 int perf_bad = 0

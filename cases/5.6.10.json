@@ -8,7 +8,7 @@
   "title": "String Processing",
   "purpose": "Classify the same short ASCII labels and total the lengths of the final fields of enemy labels. Both paths use their normal string operations.",
   "fixture": "fixtures/5.6.10-string_processing.punk",
-  "calls_per_execution": 2048,
+  "calls_per_execution": 512,
   "native_workloads": true,
   "primary_timing": "Punk workload",
   "score_metric": "vm_c3_ratio",

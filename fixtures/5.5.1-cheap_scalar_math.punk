@@ -1,8 +1,8 @@
-// Each headless tick times one execution of 1,000 native scalar calls.
+// Each headless tick times one execution of 512 native scalar calls.
 // Snapshot globals form the runtime benchmark harness protocol.
 game "Cheap Scalar Math Calls"
 
-int perf_calls = 1000
+int perf_calls = 512
 int perf_bad = 0
 list<float> perf_seconds = []
 
@@ -10,12 +10,12 @@ update {
     int total = 0
     float started = chrono::monotonic()
     for i in 0..perf_calls {
-        total += math::abs(i - 500)
+        total += math::abs(i - 256)
     }
     float elapsed = chrono::monotonic() - started
     perf_seconds.push(elapsed)
 
-    if total != 250000 {
+    if total != 65536 {
         perf_bad += 1
     }
 }

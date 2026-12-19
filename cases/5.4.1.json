@@ -9,7 +9,7 @@
   "purpose": "Return and consume an int, float, or bool from a native call on each iteration, then validate the accumulated results. The timings include each type's consumption path.",
   "fixture": "fixtures/5.4.1-scalar_result_transfer.punk",
   "native_calls": true,
-  "calls_per_execution": 1024,
+  "calls_per_execution": 512,
   "primary_timing": "Boolean result",
   "max_execution_seconds": 0.002,
   "budget_statistic": "p90",

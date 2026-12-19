@@ -1,6 +1,6 @@
 game "Matched Punk Function Call"
 
-const int CALLS = 4096
+const int CALLS = 512
 int perf_calls = CALLS
 int perf_bad = 0
 list<float> perf_seconds = []

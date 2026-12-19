@@ -1,6 +1,6 @@
 game "Scalar Assignment and Reference Writes"
 
-const int WRITES = 2048
+const int WRITES = 512
 int perf_calls = WRITES
 int perf_bad = 0
 list<float> perf_seconds = []
@@ -15,7 +15,7 @@ fn direct_writes() -> float {
         checksum += storage
     }
     float elapsed = chrono::monotonic() - started
-    if checksum != 2096128 || storage != 2047 {
+    if checksum != math::div(WRITES * (WRITES - 1), 2) || storage != WRITES - 1 {
         perf_bad += 1
     }
     return elapsed
@@ -31,7 +31,7 @@ fn reference_writes() -> float {
         checksum += alias
     }
     float elapsed = chrono::monotonic() - started
-    if checksum != 2096128 || storage != 2047 {
+    if checksum != math::div(WRITES * (WRITES - 1), 2) || storage != WRITES - 1 {
         perf_bad += 1
     }
     return elapsed

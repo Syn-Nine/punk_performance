@@ -1,6 +1,6 @@
 game "Single and Alternating Native Call Targets"
 
-const int PAIRS = 2048
+const int PAIRS = 256
 const int CALLS = PAIRS * 2
 int perf_calls = CALLS
 int perf_bad = 0

@@ -188,7 +188,7 @@ def load_case(case_id):
     return case
 
 
-def measure(executables, harness, case, staging):
+def measure(executables, harness, case, staging, *, capture_images=True):
     sampling = case["sampling"]
     count = sampling["executions_per_batch"]
     batches = sampling["batches"]
@@ -217,7 +217,7 @@ def measure(executables, harness, case, staging):
             screenshot = None
             if drawing:
                 args.append("--drawing")
-                if batch + 1 == batches:
+                if capture_images and batch + 1 == batches:
                     screenshot = staging / f'{case["id"]}-{index}.bmp'
                     args.extend(["--screenshot", str(screenshot)])
             elif list(extra) == ["control_seconds"]:
@@ -490,6 +490,44 @@ def case_report(case, result, labels):
     )
 
 
+def write_json_report(path, metadata, results):
+    labels = ("baseline", "candidate") if len(metadata["checkouts"]) == 2 else ("checkout",)
+    cases = []
+    for case, (runs, extra, _, profiles) in results:
+        scores = list(map(percentile90, flatten_batches(score_batches(case, runs, extra))))
+        entry = {
+            "id": case["id"],
+            "title": case["title"],
+            "calls_per_execution": case["calls_per_execution"],
+            "score_metric": case.get("score_metric", "execution_seconds"),
+            "max_execution_seconds": case["max_execution_seconds"],
+            "budget_statistic": case["budget_statistic"],
+            "runs": {},
+        }
+        if len(scores) == 2:
+            entry["p90_change_percent"] = 100 * (scores[1] / scores[0] - 1)
+        for index, label in enumerate(labels):
+            times = flatten_batches(runs)[index]
+            budget_value = budget_score(case["budget_statistic"], times)
+            entry["runs"][label] = {
+                "sample_count": len(times),
+                "score_p90": scores[index],
+                "execution_seconds_p90": percentile90(times),
+                "budget_status": budget_status(budget_value, case["max_execution_seconds"]),
+                "additional_timings_p90_seconds": {
+                    key: percentile90(flatten_batches(series)[index]) for key, series in extra.items()
+                },
+                **{
+                    field + "_p90": {key: percentile90(series[index]) for key, series in metrics.items()}
+                    for field, metrics in profiles.items() if metrics
+                },
+            }
+        cases.append(entry)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"environment": metadata, "cases": cases}, indent=2, allow_nan=False) + "\n",
+                    encoding="utf-8")
+
+
 def write_report(path, metadata, results):
     labels = ["Baseline", "Candidate"] if len(metadata["checkouts"]) == 2 else ["Checkout"]
     heading = "Comparison" if len(labels) == 2 else "Single checkout"
@@ -564,7 +602,10 @@ def main():
                         help="Punk source directory, with or without Git metadata")
     parser.add_argument("--compare", action="store_true", help="compare baseline and candidate in that order")
     parser.add_argument("--case", action="append", help="book section number, repeat to select multiple cases")
-    parser.add_argument("--output", type=Path, default=Path("report.html"))
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--output", type=Path, default=Path("report.html"))
+    output.add_argument("--json-output", type=Path, metavar="PATH",
+                        help="write compact JSON results and skip screenshot capture")
     parser.add_argument("--c3c", default="c3c")
     parser.add_argument("--sdl-bindings", type=Path, help="use the same unpacked bindings for both builds")
     args = parser.parse_args()
@@ -620,10 +661,12 @@ def main():
                     build_args.append("--native-workloads")
                 executables.append(command(build_args, timeout=190))
                 progress(f"  {label} build complete")
-            results = [(case, measure(executables, harness, case, Path(staging))) for case in cases]
-        progress(f"Writing HTML report to {args.output.resolve()}")
-        write_report(args.output, metadata, results)
-        print(args.output.resolve())
+            results = [(case, measure(executables, harness, case, Path(staging), capture_images=args.json_output is None)) for case in cases]
+        path = args.json_output or args.output
+        progress(f"Writing {'JSON' if args.json_output else 'HTML'} report to {path.resolve()}")
+        writer = write_json_report if args.json_output else write_report
+        writer(path, metadata, results)
+        print(path.resolve())
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Punk performance runner: {error}\n")
 

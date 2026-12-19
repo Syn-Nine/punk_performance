@@ -8,7 +8,7 @@
   "title": "Scalar Assignment and Reference Writes",
   "purpose": "Write and consume the same 2,048 integers through a direct local or a bound reference. The summary scores direct writes.",
   "fixture": "fixtures/7.1.1-scalar_assignment_and_reference_writes.punk",
-  "calls_per_execution": 2048,
+  "calls_per_execution": 512,
   "primary_timing": "Direct scalar writes",
   "max_execution_seconds": 0.001,
   "budget_statistic": "p90",

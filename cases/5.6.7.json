@@ -8,7 +8,7 @@
   "title": "Nested Reference Reads and Writes",
   "purpose": "Bind a field of an entity before timing and update it through the reference. The C3 baseline uses a direct pointer to the matching field.",
   "fixture": "fixtures/5.6.7-nested_reference_reads_and_writes.punk",
-  "calls_per_execution": 4096,
+  "calls_per_execution": 512,
   "native_workloads": true,
   "primary_timing": "Punk workload",
   "score_metric": "vm_c3_ratio",
