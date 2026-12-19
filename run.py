@@ -18,7 +18,7 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parent
-HARNESS = Path("testing/perf/runtime/harness.py")
+HARNESS = Path("test/perf/runtime/harness.py")
 COLORS = ("#005e83", "#a54019")
 METRICS = {
     ("ns_per_call", "mean"): "Mean time per call (ns)",
