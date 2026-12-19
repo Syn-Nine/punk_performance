@@ -1,0 +1,23 @@
+{
+  "id": "5.5.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.5 Cheap Native Calls and Bulk Operations"
+  ],
+  "title": "Cheap Scalar Math Calls",
+  "purpose": "Measure a fixed loop that invokes Punk’s production integer math::abs with runtime values and accumulates its results.",
+  "fixture": "fixtures/cheap_scalar_math.punk",
+  "calls_per_execution": 1000,
+  "max_execution_seconds": 0.001,
+  "budget_statistic": "p95",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 64,
+    "batches": 30
+  },
+  "metrics": [
+    {"id": "ns_per_call", "summary": "mean"},
+    {"id": "execution_seconds", "summary": "p95"}
+  ]
+}

@@ -1,1 +1,14 @@
-paired and stand alone runner for punk game engine performance testing
+# Punk Runtime Performance Tester
+
+Run the Python 3 driver on Linux with C3 and unpacked SDL3 C3 bindings.
+
+```sh
+python3 run.py ../punk --case 5.5.1 --output single.html
+python3 run.py --compare ../punk ../punk --case 5.5.1 --output compare.html
+```
+
+Supply `--c3c /path/to/c3c` to select the compiler and `--sdl-bindings /path/to/unpacked/sdl3.c3l` to override the bindings in the single or candidate checkout. Both builds use those same inputs with the engine's headless staging helper and `-O2`. Comparison checkout order is baseline followed by candidate. Repeating the path exercises the same-checkout control. Omit `--case` to run all manifests.
+
+Manifests in `cases/` identify each workload by performance book section number. Each process warms up, then collects individual execution times from Punk's monotonic clock inside the fixture. Case 5.5.1 times the loop and its 1,000 native calls together. The runtime budget applies to a single execution, evaluated at the statistic in the manifest. A budget miss appears in the report. Build failures, fixture validation failures, and missing samples fail the command.
+
+Reports embed their own plots and raw samples. Comparison mode alternates execution order across process pairs and estimates the interval for mean percentage change by resampling those pairs. The empirical CDFs use individual execution times.
