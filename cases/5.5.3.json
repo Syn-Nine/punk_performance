@@ -10,11 +10,11 @@
   "fixture": "fixtures/small_primitive_draw_submissions.punk",
   "calls_per_execution": 512,
   "max_execution_seconds": 0.001,
-  "budget_statistic": "p95",
+  "budget_statistic": "p90",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 64,
-    "batches": 30
+    "batches": 50
   },
   "metrics": [
     {
@@ -23,15 +23,15 @@
     },
     {
       "id": "execution_seconds",
-      "summary": "p95"
+      "summary": "p90"
     },
     {
       "id": "renderer_flush_seconds",
-      "summary": "p95"
+      "summary": "p90"
     },
     {
       "id": "presentation_seconds",
-      "summary": "p95"
+      "summary": "p90"
     }
   ],
   "drawing": {

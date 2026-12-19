@@ -1,0 +1,53 @@
+// Update the same 128 entities with one, four, or eight native calls each.
+game "Native Call Density Within an Update"
+
+const int ENTITY_COUNT = 128
+int perf_calls = 1024
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_one_call_seconds = []
+list<float> perf_four_calls_seconds = []
+
+fn make_entities() -> list<obj> {
+    list<obj> result = []
+    for i in 0..ENTITY_COUNT {
+        result.push({int .position = i * 2, int .velocity = i - 64, int .next_position = 0})
+    }
+    return result
+}
+
+list<obj> entities = make_entities()
+
+fn update_entities(int calls_per_entity, int expected) -> float {
+    int checksum = 0
+    float started = chrono::monotonic()
+    for i in 0..ENTITY_COUNT {
+        obj& entity = &entities[i]
+        int velocity = entity.velocity as int
+        entity.next_position = (entity.position as int) + velocity
+        checksum += entity.next_position as int
+        for call in 0..calls_per_entity {
+            checksum += math::abs(velocity + call)
+        }
+    }
+    float elapsed = chrono::monotonic() - started
+    if checksum != expected {
+        perf_bad += 1
+    }
+    return elapsed
+}
+
+update {
+    // Rotate the starting density to balance ordering across simulation ticks.
+    int first = chrono::ticks() % 3
+    for i in 0..3 {
+        int density = (first + i) % 3
+        if density == 0 {
+            perf_one_call_seconds.push(update_entities(1, 20288))
+        } else if density == 1 {
+            perf_four_calls_seconds.push(update_entities(4, 32584))
+        } else {
+            perf_seconds.push(update_entities(8, 49072))
+        }
+    }
+}

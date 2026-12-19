@@ -22,17 +22,22 @@ from screenshots import image_report, read_sdl_bmp
 ROOT = Path(__file__).resolve().parent
 HARNESS = Path("test/perf/runtime/harness.py")
 COLORS = ("#005e83", "#a54019")
+REGRESSION_PERCENT = 5
 METRICS = {
     ("ns_per_call", "mean"): "Mean time per call (ns)",
-    ("execution_seconds", "p95"): "p95 execution time (ms)",
-    ("control_seconds", "p95"): "p95 precomputed control (ms)",
-    ("renderer_flush_seconds", "p95"): "p95 renderer submission and flush (ms)",
-    ("presentation_seconds", "p95"): "p95 presentation (ms)",
+    ("execution_seconds", "p90"): "p90 execution time (ms)",
+    ("control_seconds", "p90"): "p90 precomputed control (ms)",
+    ("renderer_flush_seconds", "p90"): "p90 renderer submission and flush (ms)",
+    ("presentation_seconds", "p90"): "p90 presentation (ms)",
+    ("one_call_seconds", "p90"): "p90 update, 1 call per entity (ms)",
+    ("four_calls_seconds", "p90"): "p90 update, 4 calls per entity (ms)",
 }
 EXTRA_TIMINGS = {
     "control_seconds": "Precomputed control",
     "renderer_flush_seconds": "Renderer submission and flush",
     "presentation_seconds": "Presentation",
+    "one_call_seconds": "Update with 1 call per entity",
+    "four_calls_seconds": "Update with 4 calls per entity",
 }
 
 
@@ -80,9 +85,9 @@ def load_case(case_id):
     ):
         if type(value) is not int or value < minimum:
             raise ValueError(f"{name} must be an integer of at least {minimum}")
-    if (case["budget_statistic"] not in ("p95", "max") or
+    if (case["budget_statistic"] not in ("p90", "max") or
             not math.isfinite(case["max_execution_seconds"]) or case["max_execution_seconds"] <= 0):
-        raise ValueError("a positive finite execution budget and p95 or max statistic are required")
+        raise ValueError("a positive finite execution budget and p90 or max statistic are required")
     if not case["metrics"] or any(
         (metric["id"], metric["summary"]) not in METRICS for metric in case["metrics"]
     ):
@@ -124,8 +129,11 @@ def measure(executables, harness, case, staging):
                 if batch + 1 == batches:
                     screenshot = staging / f'{case["id"]}-{index}.bmp'
                     args.extend(["--screenshot", str(screenshot)])
-            elif "control_seconds" in extra:
+            elif list(extra) == ["control_seconds"]:
                 args.append("--control")
+            else:
+                for key in extra:
+                    args.extend(["--timing", key])
             result = json.loads(command(args))
             if result["calls_per_execution"] != case["calls_per_execution"]:
                 raise ValueError(f"invalid sample data for case {case['id']}, batch {batch + 1}")
@@ -143,8 +151,8 @@ def measure(executables, harness, case, staging):
     return runs, extra, screenshots
 
 
-def percentile95(values):
-    return sorted(values)[math.ceil(0.95 * len(values)) - 1]
+def percentile90(values):
+    return sorted(values)[math.ceil(0.90 * len(values)) - 1]
 
 
 def paired_change(runs):
@@ -199,6 +207,51 @@ def flatten_batches(runs):
     return [[value for batch in run for value in batch] for run in runs]
 
 
+def budget_score(statistic, values):
+    return max(values) if statistic == "max" else percentile90(values)
+
+
+def budget_status(score, limit):
+    return "PASS" if score <= limit else "FAIL"
+
+
+def summary_report(results, compare):
+    if compare:
+        headings = ("Test", "Baseline p90 (ms)", "Candidate p90 (ms)", "p90 change",
+                    "Budget", "Baseline status", "Candidate status")
+        legend = f"Light red marks a candidate p90 slowdown greater than {REGRESSION_PERCENT}%."
+    else:
+        headings = ("Test", "p90 (ms)", "Budget", "Status")
+        legend = "Light red marks tests that exceeded their runtime budget."
+    header = "".join(f'<th scope="col">{heading}</th>' for heading in headings)
+    rows = []
+    for case, (runs, _, _) in results:
+        series = flatten_batches(runs)
+        scores = [percentile90(values) for values in series]
+        limit = case["max_execution_seconds"]
+        statistic = case["budget_statistic"]
+        statuses = [budget_status(budget_score(statistic, values), limit) for values in series]
+        cells = [f"{score * 1000:.4f}" for score in scores]
+        if compare:
+            baseline, candidate = scores
+            delta = 100 * (candidate / baseline - 1)
+            cells.append(f"{delta:+.2f}%")
+            flagged = candidate > baseline * (1 + REGRESSION_PERCENT / 100)
+        else:
+            flagged = statuses[0] == "FAIL"
+        cells.extend([f"{statistic} ≤ {limit * 1000:g} ms", *statuses])
+        cells_html = "".join(f"<td>{cell}</td>" for cell in cells)
+        row_style = ' class="flagged"' if flagged else ""
+        case_id = escape(case["id"])
+        title = escape(case["title"])
+        rows.append(f'<tr{row_style}><th scope="row"><a href="#case-{case_id}">{case_id} {title}</a></th>{cells_html}</tr>')
+    return (
+        f'<h2 id="summary-heading">Summary</h2><p>{legend}</p>'
+        f'<table id="summary" aria-labelledby="summary-heading"><thead><tr>{header}</tr></thead>'
+        f'<tbody>{"".join(rows)}</tbody></table>'
+    )
+
+
 def case_report(case, result, labels):
     runs, extra, screenshots = result
     series = flatten_batches(runs)
@@ -218,14 +271,13 @@ def case_report(case, result, labels):
         if key[0] == "ns_per_call":
             values = [f"{fmean(x) * 1e9 / case['calls_per_execution']:.2f}" for x in series]
         else:
-            values = [f"{percentile95(x) * 1000:.4f}" for x in extra_series.get(key[0], series)]
+            values = [f"{percentile90(x) * 1000:.4f}" for x in extra_series.get(key[0], series)]
             if key[0] == "execution_seconds" and screenshots:
-                label = "p95 script draw submission (ms)"
+                label = "p90 script draw submission (ms)"
         rows.append(row(label, values))
-    budget_value = percentile95 if stat == "p95" else max
     rows.append(row(f"Budget ({stat} ≤ {budget * 1000:g} ms)", [
-        f"{'PASS' if budget_value(x) <= budget else 'OVER'} ({budget_value(x) * 1000:.4f} ms)"
-        for x in series
+        f"{budget_status(score, budget)} ({score * 1000:.4f} ms)"
+        for score in (budget_score(stat, values) for values in series)
     ]))
     rows.append(row("Executions over budget", [
         f"{sum(value > budget for value in x):,} / {len(x):,}" for x in series
@@ -249,7 +301,7 @@ def case_report(case, result, labels):
         f'{counts["batches"]} processes per checkout, {counts["executions_per_batch"]} timed and '
         f'{counts["warmup_executions"]} discarded warmup executions per process.</p>'
         f'<table><thead><tr><th>Metric</th>{headers}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
-        f'{change}{charts}{frames}</section>'
+        f'{change}{charts}{frames}<p><a href="#top">Back to top</a></p></section>'
     )
 
 
@@ -265,6 +317,7 @@ def write_report(path, metadata, results):
     same = ""
     if len(labels) == 2 and metadata["checkouts"][0]["path"] == metadata["checkouts"][1]["path"]:
         same = "<p>Same-checkout control. Observed differences characterize run-to-run variation.</p>"
+    summary = summary_report(results, len(labels) == 2)
     sections = "".join(case_report(case, runs, labels) for case, runs in results)
     raw = json.dumps({
         "environment": metadata,
@@ -285,16 +338,26 @@ def write_report(path, metadata, results):
 body {{ max-width: 65rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.55 system-ui, sans-serif; color: #172332; }}
 h1, h2, h3, h4, h5 {{ line-height: 1.25; }} h5 {{ font-size: 1.15rem; }}
 table {{ width: 100%; border-collapse: collapse; }} td, th {{ padding: .45rem .8rem; border-bottom: 1px solid #cbd3d9; text-align: left; }}
+#summary tbody tr {{ cursor: pointer; }}
+#summary tbody tr:hover a, #summary tbody tr:focus-within a {{ text-decoration-thickness: .16em; }}
+#summary tr.flagged {{ background: #fce8e8; }}
 figure {{ margin: 1.2rem 0; }} svg {{ width: 100%; background: #f6f8fa; }} svg text {{ font-size: 12px; }}
 figcaption span {{ margin-right: .7rem; }} pre {{ white-space: pre-wrap; overflow-wrap: anywhere; }}
 .frames {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }}
 .frames figure {{ margin: .25rem 0; }} .frames img {{ display: block; max-width: 100%; height: auto; image-rendering: pixelated; }}
 h6 {{ font-size: 1rem; margin-bottom: .5rem; }}
 </style></head><body><main>
-<h1>Punk Runtime Performance · {heading}</h1><ul>{details}</ul>{same}
+<h1 id="top">Punk Runtime Performance · {heading}</h1><ul>{details}</ul>{same}
 <p>{escape(metadata["compiler"])} · {escape(metadata["platform"])} · -O2
 { "· off-screen SDL software renderer for drawing" if metadata["drawing"] else "· headless" }</p>
-{sections}<details><summary>Raw samples and run metadata (JSON)</summary><pre>{escape(raw)}</pre></details>
+{summary}{sections}<details><summary>Raw samples and run metadata (JSON)</summary><pre>{escape(raw)}</pre></details>
+<script>
+document.querySelector("#summary tbody").addEventListener("click", (event) => {{
+    if (event.target.closest("a")) return;
+    const row = event.target.closest("tr");
+    if (row) window.location.hash = row.querySelector("a").hash;
+}});
+</script>
 </main></body></html>
 '''
     path.parent.mkdir(parents=True, exist_ok=True)

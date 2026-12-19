@@ -1,0 +1,24 @@
+{
+  "id": "5.5.4",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.5 Cheap Native Calls and Bulk Operations"
+  ],
+  "title": "Native Call Density Within an Update",
+  "purpose": "Update the same 128 entities with one, four, or eight math::abs calls per entity. The summary and budget score the eight-call update.",
+  "fixture": "fixtures/native_call_density.punk",
+  "calls_per_execution": 1024,
+  "max_execution_seconds": 0.001,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 64,
+    "batches": 50
+  },
+  "metrics": [
+    {"id": "execution_seconds", "summary": "p90"},
+    {"id": "one_call_seconds", "summary": "p90"},
+    {"id": "four_calls_seconds", "summary": "p90"}
+  ]
+}
