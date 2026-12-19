@@ -207,7 +207,7 @@ def measure(executables, harness, case, staging, *, capture_images=True):
         for executable in executables
     ]
     unit = "batch pairs" if len(executables) == 2 else "batches"
-    progress(f"Running {case['id']} {case['title']} ({batches} {unit}, {count} timed executions per batch)")
+    progress(f"Running {case['id']} {case['title']}")
     for batch in range(batches):
         order = range(len(executables))
         if batch % 2:
