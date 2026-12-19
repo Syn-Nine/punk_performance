@@ -14,7 +14,7 @@
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,
-    "batches": 50
+    "batches": 100
   },
   "metrics": [
     {
