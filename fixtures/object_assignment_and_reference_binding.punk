@@ -1,0 +1,74 @@
+game "Object Assignment and Reference Binding"
+
+const int ASSIGNMENTS = 128
+int perf_calls = ASSIGNMENTS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_small_copy_seconds = []
+list<float> perf_small_reference_seconds = []
+list<float> perf_large_reference_seconds = []
+list<int> perf_large_copy_allocations = []
+list<int> perf_small_copy_allocations = []
+list<int> perf_small_reference_allocations = []
+list<int> perf_large_reference_allocations = []
+
+fn make_source(int size) -> obj {
+    obj values = {}
+    for index in 0..size {
+        values.insert(index, index)
+    }
+    return values
+}
+
+obj small_source = make_source(8)
+obj large_source = make_source(64)
+
+fn measure_copy(obj& source, int last, list<float>& times, list<int>& counts) {
+    int checksum = 0
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    for i in 0..ASSIGNMENTS {
+        obj target = source
+        checksum += (target[0] as int) + (target[last] as int)
+    }
+    float elapsed = chrono::monotonic() - started
+    int requests = perf::allocation_count()
+    times.push(elapsed)
+    counts.push(requests)
+    if checksum != ASSIGNMENTS * last {
+        perf_bad += 1
+    }
+}
+
+fn measure_reference(obj& source, int last, list<float>& times, list<int>& counts) {
+    int checksum = 0
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    for i in 0..ASSIGNMENTS {
+        obj& target = &source
+        checksum += (target[0] as int) + (target[last] as int)
+    }
+    float elapsed = chrono::monotonic() - started
+    int requests = perf::allocation_count()
+    times.push(elapsed)
+    counts.push(requests)
+    if checksum != ASSIGNMENTS * last {
+        perf_bad += 1
+    }
+}
+
+update {
+    int first = chrono::ticks() % 4
+    for i in 0..4 {
+        int variant = (first + i) % 4
+        if variant == 0 {
+            measure_copy(&small_source, 7, &perf_small_copy_seconds, &perf_small_copy_allocations)
+        } else if variant == 1 {
+            measure_copy(&large_source, 63, &perf_seconds, &perf_large_copy_allocations)
+        } else if variant == 2 {
+            measure_reference(&small_source, 7, &perf_small_reference_seconds, &perf_small_reference_allocations)
+        } else {
+            measure_reference(&large_source, 63, &perf_large_reference_seconds, &perf_large_reference_allocations)
+        }
+    }
+}

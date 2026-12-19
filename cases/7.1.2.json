@@ -1,0 +1,44 @@
+{
+  "id": "7.1.2",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 7 — Allocation, Copying, and Object Lifetime",
+    "7.1 Value Assignment and Explicit References"
+  ],
+  "title": "List Assignment and Reference Binding",
+  "purpose": "Assign or bind a populated typed list with 16 or 256 items, then consume the same two elements in both paths. The summary scores 128 value assignments of the 256-item list.",
+  "fixture": "fixtures/list_assignment_and_reference_binding.punk",
+  "calls_per_execution": 128,
+  "primary_timing": "Large list value assignment",
+  "max_execution_seconds": 0.001,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "small_copy_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "small_reference_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "large_reference_seconds",
+      "summary": "p90"
+    }
+  ],
+  "allocation_metrics": [
+    "small_copy_allocations",
+    "large_copy_allocations",
+    "small_reference_allocations",
+    "large_reference_allocations"
+  ]
+}

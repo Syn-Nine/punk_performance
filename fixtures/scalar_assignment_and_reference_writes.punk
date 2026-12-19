@@ -1,0 +1,48 @@
+game "Scalar Assignment and Reference Writes"
+
+const int WRITES = 2048
+int perf_calls = WRITES
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_reference_seconds = []
+
+fn direct_writes() -> float {
+    int storage = 0
+    int checksum = 0
+    float started = chrono::monotonic()
+    for value in 0..WRITES {
+        storage = value
+        checksum += storage
+    }
+    float elapsed = chrono::monotonic() - started
+    if checksum != 2096128 || storage != 2047 {
+        perf_bad += 1
+    }
+    return elapsed
+}
+
+fn reference_writes() -> float {
+    int storage = 0
+    int& alias = &storage
+    int checksum = 0
+    float started = chrono::monotonic()
+    for value in 0..WRITES {
+        alias = value
+        checksum += alias
+    }
+    float elapsed = chrono::monotonic() - started
+    if checksum != 2096128 || storage != 2047 {
+        perf_bad += 1
+    }
+    return elapsed
+}
+
+update {
+    if chrono::ticks() % 2 == 0 {
+        perf_seconds.push(direct_writes())
+        perf_reference_seconds.push(reference_writes())
+    } else {
+        perf_reference_seconds.push(reference_writes())
+        perf_seconds.push(direct_writes())
+    }
+}

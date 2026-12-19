@@ -1,0 +1,30 @@
+{
+  "id": "7.1.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 7 — Allocation, Copying, and Object Lifetime",
+    "7.1 Value Assignment and Explicit References"
+  ],
+  "title": "Scalar Assignment and Reference Writes",
+  "purpose": "Write and consume the same 2,048 integers through a direct local or a bound reference. The summary scores direct writes.",
+  "fixture": "fixtures/scalar_assignment_and_reference_writes.punk",
+  "calls_per_execution": 2048,
+  "primary_timing": "Direct scalar writes",
+  "max_execution_seconds": 0.001,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "reference_seconds",
+      "summary": "p90"
+    }
+  ]
+}

@@ -31,6 +31,13 @@ METRICS = {
     ("presentation_seconds", "p90"): "p90 presentation (ms)",
     ("one_call_seconds", "p90"): "p90 update, 1 call per entity (ms)",
     ("four_calls_seconds", "p90"): "p90 update, 4 calls per entity (ms)",
+    ("reference_seconds", "p90"): "p90 reference writes (ms)",
+    ("small_copy_seconds", "p90"): "p90 small value assignment (ms)",
+    ("small_reference_seconds", "p90"): "p90 small reference binding (ms)",
+    ("large_reference_seconds", "p90"): "p90 large reference binding (ms)",
+    ("short_assignment_seconds", "p90"): "p90 short string assignment (ms)",
+    ("short_mutation_seconds", "p90"): "p90 first mutation of short strings (ms)",
+    ("long_mutation_seconds", "p90"): "p90 first mutation of long strings (ms)",
 }
 EXTRA_TIMINGS = {
     "control_seconds": "Precomputed control",
@@ -38,6 +45,19 @@ EXTRA_TIMINGS = {
     "presentation_seconds": "Presentation",
     "one_call_seconds": "Update with 1 call per entity",
     "four_calls_seconds": "Update with 4 calls per entity",
+    "reference_seconds": "Reference writes",
+    "small_copy_seconds": "Small value assignment",
+    "small_reference_seconds": "Small reference binding",
+    "large_reference_seconds": "Large reference binding",
+    "short_assignment_seconds": "Short string assignment",
+    "short_mutation_seconds": "First mutation of short strings",
+    "long_mutation_seconds": "First mutation of long strings",
+}
+ALLOCATION_METRICS = {
+    "small_copy_allocations": "Small value assignment",
+    "large_copy_allocations": "Large value assignment",
+    "small_reference_allocations": "Small reference binding",
+    "large_reference_allocations": "Large reference binding",
 }
 
 
@@ -92,6 +112,8 @@ def load_case(case_id):
         (metric["id"], metric["summary"]) not in METRICS for metric in case["metrics"]
     ):
         raise ValueError(f"unsupported metrics in {path}")
+    if any(key not in ALLOCATION_METRICS for key in case.get("allocation_metrics", [])):
+        raise ValueError(f"unsupported allocation metrics in {path}")
     if "drawing" in case:
         tolerance = case["drawing"]["diff_tolerance"]
         if type(tolerance) is not int or not 0 <= tolerance <= 255:
@@ -111,6 +133,13 @@ def measure(executables, harness, case, staging):
     }
     drawing = "drawing" in case
     screenshots = [None] * len(executables) if drawing else []
+    allocation_keys = case.get("allocation_metrics", [])
+    sample_commands = [
+        [sys.executable, str(harness), "sample", "--executable", executable,
+         "--fixture", str(fixture), "--warmup", str(sampling["warmup_executions"]),
+         "--executions", str(count)]
+        for executable in executables
+    ]
     unit = "batch pairs" if len(executables) == 2 else "batches"
     progress(f"Running {case['id']} {case['title']} ({batches} {unit}, {count} timed executions per batch)")
     for batch in range(batches):
@@ -118,11 +147,7 @@ def measure(executables, harness, case, staging):
         if batch % 2:
             order = reversed(order)
         for index in order:
-            args = [
-                sys.executable, str(harness), "sample", "--executable", executables[index],
-                "--fixture", str(fixture), "--warmup", str(sampling["warmup_executions"]),
-                "--executions", str(count),
-            ]
+            args = sample_commands[index].copy()
             screenshot = None
             if drawing:
                 args.append("--drawing")
@@ -148,7 +173,20 @@ def measure(executables, harness, case, staging):
         completed = batch + 1
         if completed == 1 or completed % 5 == 0 or completed == batches:
             progress(f"  {case['id']} completed {completed}/{batches} {unit}")
-    return runs, extra, screenshots
+    allocations = {key: [] for key in allocation_keys}
+    if allocation_keys:
+        progress(f"  {case['id']} profiling allocations separately")
+        profile_flags = [flag for key in allocation_keys for flag in ("--allocation-series", key)]
+        for args in sample_commands:
+            profile = json.loads(command(args + profile_flags))
+            if profile["calls_per_execution"] != case["calls_per_execution"]:
+                raise ValueError(f"incorrect operation count for {case['id']} allocation profile")
+            for key in allocation_keys:
+                values = profile["allocation_counts"][key]
+                if len(values) != count or any(type(value) is not int or value < 0 for value in values):
+                    raise ValueError(f"invalid allocation data for {case['id']}: {key}")
+                allocations[key].append(values)
+    return runs, extra, screenshots, allocations
 
 
 def percentile90(values):
@@ -225,7 +263,7 @@ def summary_report(results, compare):
         legend = "Light red marks tests that exceeded their runtime budget."
     header = "".join(f'<th scope="col">{heading}</th>' for heading in headings)
     rows = []
-    for case, (runs, _, _) in results:
+    for case, (runs, _, _, _) in results:
         series = flatten_batches(runs)
         scores = [percentile90(values) for values in series]
         limit = case["max_execution_seconds"]
@@ -253,10 +291,10 @@ def summary_report(results, compare):
 
 
 def case_report(case, result, labels):
-    runs, extra, screenshots = result
+    runs, extra, screenshots, allocations = result
     series = flatten_batches(runs)
     extra_series = {key: flatten_batches(values) for key, values in extra.items()}
-    title = "Script draw submission" if screenshots else "Execution time"
+    title = "Script draw submission" if screenshots else case.get("primary_timing", "Execution time")
     budget = case["max_execution_seconds"]
     stat = case["budget_statistic"]
     headers = "".join(f"<th>{label}</th>" for label in labels)
@@ -272,8 +310,8 @@ def case_report(case, result, labels):
             values = [f"{fmean(x) * 1e9 / case['calls_per_execution']:.2f}" for x in series]
         else:
             values = [f"{percentile90(x) * 1000:.4f}" for x in extra_series.get(key[0], series)]
-            if key[0] == "execution_seconds" and screenshots:
-                label = "p90 script draw submission (ms)"
+            if key[0] == "execution_seconds":
+                label = f"p90 {escape(title.lower())} (ms)"
         rows.append(row(label, values))
     rows.append(row(f"Budget ({stat} ≤ {budget * 1000:g} ms)", [
         f"{budget_status(score, budget)} ({score * 1000:.4f} ms)"
@@ -282,6 +320,14 @@ def case_report(case, result, labels):
     rows.append(row("Executions over budget", [
         f"{sum(value > budget for value in x):,} / {len(x):,}" for x in series
     ]))
+    for key, values in allocations.items():
+        rows.append(row(f"p90 allocator requests per operation · {ALLOCATION_METRICS[key]}", [
+            f"{percentile90(samples) / case['calls_per_execution']:.2f}" for samples in values
+        ]))
+    allocation_note = (
+        "<p>Allocation counts include C3 heap allocation and resize requests in one separate"
+        " instrumented batch per checkout.</p>" if allocations else ""
+    )
     change = ""
     if len(runs) == 2:
         estimate, low, high = paired_change(runs)
@@ -297,11 +343,11 @@ def case_report(case, result, labels):
     frames = image_report(screenshots, labels, case["drawing"]["diff_tolerance"]) if screenshots else ""
     return (
         f'{groups}<section id="case-{case["id"]}"><h5>{case["id"]} {escape(case["title"])}</h5>'
-        f'<p>{escape(case["purpose"])}</p><p>{case["calls_per_execution"]:,} calls per execution, '
+        f'<p>{escape(case["purpose"])}</p><p>{case["calls_per_execution"]:,} operations per execution, '
         f'{counts["batches"]} processes per checkout, {counts["executions_per_batch"]} timed and '
         f'{counts["warmup_executions"]} discarded warmup executions per process.</p>'
         f'<table><thead><tr><th>Metric</th>{headers}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
-        f'{change}{charts}{frames}<p><a href="#top">Back to top</a></p></section>'
+        f'{allocation_note}{change}{charts}{frames}<p><a href="#top">Back to top</a></p></section>'
     )
 
 
@@ -327,8 +373,9 @@ def write_report(path, metadata, results):
                 "manifest": case,
                 "samples": dict(zip(labels, runs)),
                 "additional_samples": {key: dict(zip(labels, values)) for key, values in extra.items()},
+                "allocation_counts": {key: dict(zip(labels, values)) for key, values in allocations.items()},
             }
-            for case, (runs, extra, _) in results
+            for case, (runs, extra, _, allocations) in results
         ],
     }, separators=(",", ":"))
     page = f'''<!doctype html>
@@ -339,6 +386,10 @@ body {{ max-width: 65rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.55 sy
 h1, h2, h3, h4, h5 {{ line-height: 1.25; }} h5 {{ font-size: 1.15rem; }}
 table {{ width: 100%; border-collapse: collapse; }} td, th {{ padding: .45rem .8rem; border-bottom: 1px solid #cbd3d9; text-align: left; }}
 #summary tbody tr {{ cursor: pointer; }}
+#summary {{ font-size: .92rem; }}
+#summary a {{ color: #155a70; }}
+#summary a:visited {{ color: #574578; }}
+#summary a:hover, #summary a:focus-visible {{ color: #093f55; }}
 #summary tbody tr:hover a, #summary tbody tr:focus-within a {{ text-decoration-thickness: .16em; }}
 #summary tr.flagged {{ background: #fce8e8; }}
 figure {{ margin: 1.2rem 0; }} svg {{ width: 100%; background: #f6f8fa; }} svg text {{ font-size: 12px; }}
@@ -392,6 +443,7 @@ def main():
         compiler = str(Path(compiler).resolve())
         cases = [load_case(case_id) for case_id in sorted(set(case_ids), key=lambda x: tuple(map(int, x.split("."))))]
         drawing = any("drawing" in case for case in cases)
+        allocations = any(case.get("allocation_metrics") for case in cases)
         metadata = {
             "checkouts": [source_metadata(path) for path in checkouts],
             "compiler": command([compiler, "--version"]).splitlines()[0],
@@ -412,6 +464,8 @@ def main():
                 ]
                 if drawing:
                     build_args.append("--drawing")
+                if allocations:
+                    build_args.append("--allocations")
                 executables.append(command(build_args, timeout=190))
                 progress(f"  {label} build complete")
             results = [(case, measure(executables, harness, case, Path(staging))) for case in cases]

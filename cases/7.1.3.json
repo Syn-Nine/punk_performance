@@ -1,0 +1,44 @@
+{
+  "id": "7.1.3",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 7 — Allocation, Copying, and Object Lifetime",
+    "7.1 Value Assignment and Explicit References"
+  ],
+  "title": "Object Assignment and Reference Binding",
+  "purpose": "Assign or bind an object with 8 or 64 integer-keyed fields, then consume the same two fields in both paths. The summary scores 128 value assignments of the 64-field object.",
+  "fixture": "fixtures/object_assignment_and_reference_binding.punk",
+  "calls_per_execution": 128,
+  "primary_timing": "Large object value assignment",
+  "max_execution_seconds": 0.001,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "small_copy_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "small_reference_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "large_reference_seconds",
+      "summary": "p90"
+    }
+  ],
+  "allocation_metrics": [
+    "small_copy_allocations",
+    "large_copy_allocations",
+    "small_reference_allocations",
+    "large_reference_allocations"
+  ]
+}

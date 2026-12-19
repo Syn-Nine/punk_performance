@@ -1,0 +1,68 @@
+game "String Assignment and First Mutation"
+
+const int OPERATIONS = 128
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_short_assignment_seconds = []
+list<float> perf_short_mutation_seconds = []
+list<float> perf_long_mutation_seconds = []
+
+string short_source = "a".repeat(16)
+string long_source = "a".repeat(4096)
+
+fn assignment_seconds(string& source) -> float {
+    string target = ""
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        target = source
+    }
+    float elapsed = chrono::monotonic() - started
+    if target != source {
+        perf_bad += 1
+    }
+    return elapsed
+}
+
+fn mutation_seconds(string& source, int bytes) -> float {
+    // Prepare a fresh assigned value per operation before starting the timer.
+    list<string> targets = []
+    for i in 0..OPERATIONS {
+        targets.push(source)
+    }
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        int middle = (bytes / 2) as int
+        string& target = &targets[i]
+        target[middle] = "z"
+    }
+    float elapsed = chrono::monotonic() - started
+
+    string expected_source = "a".repeat(bytes)
+    string expected_target = "a".repeat((bytes / 2) as int) + "z" + "a".repeat(((bytes / 2) as int) - 1)
+    if source != expected_source {
+        perf_bad += 1
+    }
+    for target in targets {
+        if target != expected_target {
+            perf_bad += 1
+        }
+    }
+    return elapsed
+}
+
+update {
+    int first = chrono::ticks() % 4
+    for i in 0..4 {
+        int variant = (first + i) % 4
+        if variant == 0 {
+            perf_short_assignment_seconds.push(assignment_seconds(&short_source))
+        } else if variant == 1 {
+            perf_seconds.push(assignment_seconds(&long_source))
+        } else if variant == 2 {
+            perf_short_mutation_seconds.push(mutation_seconds(&short_source, 16))
+        } else {
+            perf_long_mutation_seconds.push(mutation_seconds(&long_source, 4096))
+        }
+    }
+}
