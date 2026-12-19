@@ -22,7 +22,7 @@ from screenshots import image_report, read_sdl_bmp
 ROOT = Path(__file__).resolve().parent
 HARNESS = Path("test/perf/runtime/harness.py")
 COLORS = ("#005e83", "#a54019")
-REGRESSION_PERCENT = 5
+SUMMARY_HIGHLIGHT_PERCENT = 5
 RATIO_SCORES = {
     "vm_c3_ratio": ("execution_seconds", "c3_seconds", "VM / direct C3 runtime"),
     "punk_native_ratio": ("punk_call_seconds", "execution_seconds", "Scripted Punk / native call runtime"),
@@ -351,10 +351,14 @@ def budget_status(score, limit):
 
 
 def summary_report(results, compare):
+    threshold = SUMMARY_HIGHLIGHT_PERCENT / 100
     if compare:
         headings = ("Test", "Baseline p90", "Candidate p90", "p90 change",
                     "Budget", "Baseline status", "Candidate status")
-        legend = f"Light red marks a candidate p90 score more than {REGRESSION_PERCENT}% higher than the baseline."
+        legend = (
+            f"Light green marks a candidate p90 score more than {SUMMARY_HIGHLIGHT_PERCENT}% lower "
+            f"than the baseline. Light red marks a score more than {SUMMARY_HIGHLIGHT_PERCENT}% higher."
+        )
     else:
         headings = ("Test", "p90 score", "Budget", "Status")
         legend = "Light red marks tests that exceeded their runtime budget."
@@ -370,16 +374,19 @@ def summary_report(results, compare):
             cells = [f"{score:.2f}×" for score in scores]
         else:
             cells = [f"{score * 1000:.4f} ms" for score in scores]
+        row_style = ""
         if compare:
             baseline, candidate = scores
             delta = 100 * (candidate / baseline - 1)
             cells.append(f"{delta:+.2f}%")
-            flagged = candidate > baseline * (1 + REGRESSION_PERCENT / 100)
-        else:
-            flagged = statuses[0] == "FAIL"
+            if candidate < baseline * (1 - threshold):
+                row_style = ' class="improved"'
+            elif candidate > baseline * (1 + threshold):
+                row_style = ' class="flagged"'
+        elif statuses[0] == "FAIL":
+            row_style = ' class="flagged"'
         cells.extend([f"{statistic} ≤ {limit * 1000:g} ms", *statuses])
         cells_html = "".join(f"<td>{cell}</td>" for cell in cells)
-        row_style = ' class="flagged"' if flagged else ""
         case_id = escape(case["id"])
         title = escape(case["title"])
         rows.append(f'<tr{row_style}><th scope="row"><a href="#case-{case_id}">{case_id} {title}</a></th>{cells_html}</tr>')
@@ -527,6 +534,7 @@ table {{ width: 100%; border-collapse: collapse; }} td, th {{ padding: .45rem .8
 #summary a:hover, #summary a:focus-visible, .back-to-top:hover, .back-to-top:focus-visible {{ color: #093f55; }}
 #summary tbody tr:hover a, #summary tbody tr:focus-within a {{ text-decoration-thickness: .16em; }}
 #summary tr.flagged {{ background: #fce8e8; }}
+#summary tr.improved {{ background: #e6f4ea; }}
 figure {{ margin: 1.2rem 0; }} svg {{ width: 100%; background: #f6f8fa; }} svg text {{ font-size: 12px; }}
 figcaption span {{ margin-right: .7rem; }} pre {{ white-space: pre-wrap; overflow-wrap: anywhere; }}
 .frames {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }}
