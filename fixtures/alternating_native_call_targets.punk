@@ -1,0 +1,56 @@
+game "Single and Alternating Native Call Targets"
+
+const int PAIRS = 2048
+const int CALLS = PAIRS * 2
+int perf_calls = CALLS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_single_target_seconds = []
+
+fn single_target_loop(int seed, int& checksum) -> float {
+    int total = 0
+    float started = chrono::monotonic()
+    for pair in 0..PAIRS {
+        int input = seed + pair * 2
+        total += perf::matched_call(input)
+        total += perf::matched_call(input + 1)
+    }
+    float elapsed = chrono::monotonic() - started
+    checksum = total
+    return elapsed
+}
+
+fn alternating_targets_loop(int seed, int& checksum) -> float {
+    int total = 0
+    float started = chrono::monotonic()
+    for pair in 0..PAIRS {
+        int input = seed + pair * 2
+        total += perf::matched_call(input)
+        total += perf::matched_call_alt(input + 1)
+    }
+    float elapsed = chrono::monotonic() - started
+    checksum = total
+    return elapsed
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 17 + tick % 251
+    int single_checksum = 0
+    int alternating_checksum = 0
+    float single_seconds = 0.0
+    float alternating_seconds = 0.0
+    if tick % 2 == 0 {
+        alternating_seconds = alternating_targets_loop(seed, &alternating_checksum)
+        single_seconds = single_target_loop(seed, &single_checksum)
+    } else {
+        single_seconds = single_target_loop(seed, &single_checksum)
+        alternating_seconds = alternating_targets_loop(seed, &alternating_checksum)
+    }
+    int expected = CALLS * (seed + 17) + math::div(CALLS * (CALLS - 1), 2)
+    if single_checksum != expected || alternating_checksum != expected {
+        perf_bad += 1
+    }
+    perf_seconds.push(alternating_seconds)
+    perf_single_target_seconds.push(single_seconds)
+}

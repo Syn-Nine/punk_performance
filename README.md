@@ -14,7 +14,7 @@ Manifests in `cases/` identify each workload by performance book section number.
 
 Reports embed their own plots and raw samples. Comparison mode alternates execution order across process pairs and estimates the interval for mean percentage change by resampling those pairs. The empirical CDFs use individual execution times.
 
-The report summary scores each timing workload at the nearest-rank p90. In comparison mode, light red marks a candidate p90 more than 5% slower than the baseline. In single mode, light red marks a failed runtime budget. Select a summary row to open its results and use **Back to top** to return to the summary.
+The report summary scores each timing workload at the nearest-rank p90. In comparison mode, light red marks a candidate score more than 5% higher than the baseline score. In single mode, light red marks a failed runtime budget. Select a summary row to open its results and use **Back to top** to return to the summary.
 
 Drawing related tests include the final frame captured after timing, and comparison reports show both frames and a pixel diff. Gray marks exact matches, blue marks RGB differences within the configured tolerance, and red marks differences above it.
 

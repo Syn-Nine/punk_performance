@@ -23,12 +23,18 @@ ROOT = Path(__file__).resolve().parent
 HARNESS = Path("test/perf/runtime/harness.py")
 COLORS = ("#005e83", "#a54019")
 REGRESSION_PERCENT = 5
-VM_C3_RATIO = "vm_c3_ratio"
+RATIO_SCORES = {
+    "vm_c3_ratio": ("c3_seconds", "VM / direct C3 runtime"),
+    "native_punk_ratio": ("punk_call_seconds", "Native / scripted Punk runtime"),
+    "alternating_single_ratio": ("single_target_seconds", "Alternating / single target runtime"),
+}
 METRICS = {
     ("ns_per_call", "mean"): "Mean time per call (ns)",
     ("execution_seconds", "p90"): "p90 execution time (ms)",
     ("c3_seconds", "p90"): "p90 direct C3 loop (ms)",
-    (VM_C3_RATIO, "p90"): "p90 paired VM / C3 runtime ratio",
+    ("punk_call_seconds", "p90"): "p90 scripted Punk call loop (ms)",
+    ("single_target_seconds", "p90"): "p90 single native target loop (ms)",
+    **{(key, "p90"): f"p90 paired {label} ratio" for key, (_, label) in RATIO_SCORES.items()},
     ("control_seconds", "p90"): "p90 precomputed control (ms)",
     ("renderer_flush_seconds", "p90"): "p90 renderer submission and flush (ms)",
     ("presentation_seconds", "p90"): "p90 presentation (ms)",
@@ -44,6 +50,8 @@ METRICS = {
 }
 EXTRA_TIMINGS = {
     "c3_seconds": "Direct C3 loop",
+    "punk_call_seconds": "Scripted Punk call loop",
+    "single_target_seconds": "Single native target loop",
     "control_seconds": "Precomputed control",
     "renderer_flush_seconds": "Renderer submission and flush",
     "presentation_seconds": "Presentation",
@@ -118,10 +126,12 @@ def load_case(case_id):
         raise ValueError(f"unsupported metrics in {path}")
     metric_ids = {metric["id"] for metric in case["metrics"]}
     score_metric = case.get("score_metric", "execution_seconds")
-    if score_metric == VM_C3_RATIO:
-        if not {VM_C3_RATIO, "c3_seconds"} <= metric_ids:
-            raise ValueError(f"VM / C3 scoring requires both ratio and direct C3 metrics in {path}")
-    elif score_metric != "execution_seconds" or VM_C3_RATIO in metric_ids:
+    selected_ratios = metric_ids & RATIO_SCORES.keys()
+    if score_metric in RATIO_SCORES:
+        denominator, _ = RATIO_SCORES[score_metric]
+        if selected_ratios != {score_metric} or denominator not in metric_ids:
+            raise ValueError(f"ratio scoring requires its matching ratio and baseline metrics in {path}")
+    elif score_metric != "execution_seconds" or selected_ratios:
         raise ValueError(f"unsupported score metric in {path}")
     if any(key not in ALLOCATION_METRICS for key in case.get("allocation_metrics", [])):
         raise ValueError(f"unsupported allocation metrics in {path}")
@@ -181,8 +191,6 @@ def measure(executables, harness, case, staging):
                 series.append(seconds)
             if screenshot is not None:
                 screenshots[index] = read_sdl_bmp(screenshot)
-        completed = batch + 1
-
     allocations = {key: [] for key in allocation_keys}
     if allocation_keys:
         progress(f"  {case['id']} profiling allocations separately")
@@ -222,19 +230,29 @@ def cdf(series, labels, title, budget_ms=None, *, ratio=False):
 
     svg = [
         f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="Empirical CDF of {escape(title)}">',
-        f'<path d="M{left},{top} V{bottom} H{right}" fill="none" stroke="#495461"/>',
     ]
+    grid = []
+    ticks = []
     for tick in range(5):
         fraction = tick / 4
         x = left + fraction * (right - left)
         y = bottom - fraction * (bottom - top)
-        svg.append(f'<text x="{x:.2f}" y="230" text-anchor="middle">{limit * fraction:.3g}</text>')
-        svg.append(f'<text x="52" y="{y + 4:.2f}" text-anchor="end">{fraction:.0%}</text>')
+        grid.append(f"M{x:.2f},{top} V{bottom} M{left},{y:.2f} H{right}")
+        ticks.append(f'<text x="{x:.2f}" y="230" text-anchor="middle">{limit * fraction:.3g}</text>')
+        ticks.append(f'<text x="52" y="{y + 4:.2f}" text-anchor="end">{fraction:.0%}</text>')
+    p90_y = bottom - 0.90 * (bottom - top)
+    svg.extend([
+        f'<path class="cdf-grid" d="{" ".join(grid)}" fill="none" stroke="#dce4eb"/>',
+        f'<path class="cdf-p90" d="M{left},{p90_y:.2f} H{right}" stroke="#49657e" stroke-dasharray="5 4"/>',
+        f'<path d="M{left},{top} V{bottom} H{right}" fill="none" stroke="#495461"/>',
+        f'<text x="52" y="{p90_y + 4:.2f}" text-anchor="end" fill="#49657e">90%</text>',
+        *ticks,
+    ])
     budget_caption = ""
     if budget_ms is not None:
         budget_x = left + budget_ms / limit * (right - left)
-        svg.append(f'<path d="M{budget_x:.2f},{top} V{bottom}" stroke="#626c73" stroke-dasharray="5 4"/>')
-        budget_caption = f" · Dashed line marks the {budget_ms:g} ms budget."
+        svg.append(f'<path class="cdf-budget" d="M{budget_x:.2f},{top} V{bottom}" stroke="#626c73" stroke-dasharray="5 4"/>')
+        budget_caption = f" Vertical dashes mark the {budget_ms:g} ms budget."
     for values, label, color in zip(series, labels, COLORS):
         points = [point(0, 0)]
         seen = 0
@@ -244,13 +262,14 @@ def cdf(series, labels, title, budget_ms=None, *, ratio=False):
             points.append(point(value * scale, seen / len(values)))
         points.append(point(limit, 1))
         svg.append(f'<polyline points="{" ".join(points)}" fill="none" stroke="{color}" stroke-width="2"><title>{label}</title></polyline>')
-    axis = "VM / C3 runtime (×)" if ratio else "Execution time (ms)"
+    axis = "Relative runtime (×)" if ratio else "Execution time (ms)"
     svg.append(f'<text x="375" y="251" text-anchor="middle">{axis}</text></svg>')
     legend = "".join(
         f'<span style="color:{color}">{label} (n={len(values):,})</span> '
         for label, color, values in zip(labels, COLORS, series)
     )
-    return f'<figure>{"".join(svg)}<figcaption>{escape(title)} · {legend}{budget_caption}</figcaption></figure>'
+    return (f'<figure>{"".join(svg)}<figcaption>{escape(title)} · {legend}'
+            f'· Horizontal dashes mark p90.{budget_caption}</figcaption></figure>')
 
 
 def flatten_batches(runs):
@@ -258,12 +277,15 @@ def flatten_batches(runs):
 
 
 def score_batches(case, runs, extra):
-    if case.get("score_metric") != VM_C3_RATIO:
+    ratio = RATIO_SCORES.get(case.get("score_metric"))
+    if ratio is None:
         return runs
-    # Pair the VM and direct C3 loops within each execution before taking p90.
+    # Pair the two loops within each execution before taking p90.
+    denominator, _ = ratio
     return [
-        [[vm / c3 for vm, c3 in zip(vm_batch, c3_batch)] for vm_batch, c3_batch in zip(vm_run, c3_run)]
-        for vm_run, c3_run in zip(runs, extra["c3_seconds"])
+        [[measured / baseline for measured, baseline in zip(measured_batch, baseline_batch)]
+         for measured_batch, baseline_batch in zip(measured_run, baseline_run)]
+        for measured_run, baseline_run in zip(runs, extra[denominator])
     ]
 
 
@@ -291,7 +313,7 @@ def summary_report(results, compare):
         limit = case["max_execution_seconds"]
         statistic = case["budget_statistic"]
         statuses = [budget_status(budget_score(statistic, values), limit) for values in series]
-        if case.get("score_metric") == VM_C3_RATIO:
+        if case.get("score_metric") in RATIO_SCORES:
             cells = [f"{score:.2f}×" for score in scores]
         else:
             cells = [f"{score * 1000:.4f} ms" for score in scores]
@@ -319,7 +341,7 @@ def case_report(case, result, labels):
     runs, extra, screenshots, allocations = result
     series = flatten_batches(runs)
     extra_series = {key: flatten_batches(values) for key, values in extra.items()}
-    ratio = case.get("score_metric") == VM_C3_RATIO
+    ratio = RATIO_SCORES.get(case.get("score_metric"))
     scoring_runs = score_batches(case, runs, extra)
     score_series = flatten_batches(scoring_runs) if ratio else series
     title = "Script draw submission" if screenshots else case.get("primary_timing", "Execution time")
@@ -336,7 +358,7 @@ def case_report(case, result, labels):
         label = METRICS[key]
         if key[0] == "ns_per_call":
             values = [f"{fmean(x) * 1e9 / case['calls_per_execution']:.2f}" for x in series]
-        elif key[0] == VM_C3_RATIO:
+        elif key[0] in RATIO_SCORES:
             values = [f"{percentile90(x):.2f}×" for x in score_series]
         else:
             values = [f"{percentile90(x) * 1000:.4f}" for x in extra_series.get(key[0], series)]
@@ -372,9 +394,12 @@ def case_report(case, result, labels):
     score_note = ""
     charts = ""
     if ratio:
-        score_note = ("<p>The score is the p90 of paired VM time ÷ direct C3 time. "
-                      "Lower is better. 1.00× indicates parity. The budget applies to VM loop time.</p>")
-        charts = cdf(score_series, labels, "Paired VM / C3 runtime ratio", ratio=True)
+        denominator, ratio_label = ratio
+        baseline_title = EXTRA_TIMINGS[denominator]
+        score_note = (f"<p>The score is the p90 of {escape(title.lower())} time ÷ "
+                      f"{escape(baseline_title.lower())} time, paired within each execution. "
+                      f"Lower is better. 1.00× indicates parity. The budget applies to {escape(title.lower())} time.</p>")
+        charts = cdf(score_series, labels, f"Paired {ratio_label} ratio", ratio=True)
     charts += cdf(series, labels, title, budget * 1000)
     charts += "".join(cdf(values, labels, EXTRA_TIMINGS[key]) for key, values in extra_series.items())
     frames = image_report(screenshots, labels, case["drawing"]["diff_tolerance"]) if screenshots else ""
@@ -482,7 +507,7 @@ def main():
         cases = [load_case(case_id) for case_id in sorted(set(case_ids), key=lambda x: tuple(map(int, x.split("."))))]
         drawing = any("drawing" in case for case in cases)
         allocations = any(case.get("allocation_metrics") for case in cases)
-        native_baseline = any(case.get("score_metric") == VM_C3_RATIO for case in cases)
+        native_baseline = any(case.get("score_metric") in RATIO_SCORES for case in cases)
         metadata = {
             "checkouts": [source_metadata(path) for path in checkouts],
             "compiler": command([compiler, "--version"]).splitlines()[0],

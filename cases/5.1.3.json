@@ -1,0 +1,35 @@
+{
+  "id": "5.1.3",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.1 VM Dispatch and Direct C3 Baselines"
+  ],
+  "title": "Single and Alternating Native Call Targets",
+  "purpose": "Compare one native target with two equivalent targets while holding the number of call sites, inputs, and calls fixed. The runtime budget applies to the alternating-target loop.",
+  "fixture": "fixtures/alternating_native_call_targets.punk",
+  "calls_per_execution": 4096,
+  "primary_timing": "Alternating native target loop",
+  "score_metric": "alternating_single_ratio",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "alternating_single_ratio",
+      "summary": "p90"
+    },
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "single_target_seconds",
+      "summary": "p90"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+game "Matched Punk Function Call"
+
+const int CALLS = 4096
+int perf_calls = CALLS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_punk_call_seconds = []
+
+fn matched_punk(int input) -> int {
+    return input + 17
+}
+
+fn punk_loop(int seed, int& checksum) -> float {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..CALLS {
+        total += matched_punk(seed + i)
+    }
+    float elapsed = chrono::monotonic() - started
+    checksum = total
+    return elapsed
+}
+
+fn native_loop(int seed, int& checksum) -> float {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..CALLS {
+        total += perf::matched_call(seed + i)
+    }
+    float elapsed = chrono::monotonic() - started
+    checksum = total
+    return elapsed
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 17 + tick % 251
+    int punk_checksum = 0
+    int native_checksum = 0
+    float punk_seconds = 0.0
+    float native_seconds = 0.0
+    if tick % 2 == 0 {
+        native_seconds = native_loop(seed, &native_checksum)
+        punk_seconds = punk_loop(seed, &punk_checksum)
+    } else {
+        punk_seconds = punk_loop(seed, &punk_checksum)
+        native_seconds = native_loop(seed, &native_checksum)
+    }
+    int expected = CALLS * (seed + 17) + math::div(CALLS * (CALLS - 1), 2)
+    if punk_checksum != expected || native_checksum != expected {
+        perf_bad += 1
+    }
+    perf_seconds.push(native_seconds)
+    perf_punk_call_seconds.push(punk_seconds)
+}
