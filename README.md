@@ -26,3 +26,11 @@ For optimization cycles, use `--compare BASELINE CANDIDATE --json-output results
 JSON contains per-case p90 scores, change percentages, budget status, and timing and profiling metrics.
 Drawing workloads still execute, with screenshot capture disabled in JSON mode.
 
+
+Use `--jobs N` to measure independent cases concurrently during optimization screening. A comparison builds each checkout once and stages the two builds concurrently. Sampling starts after both builds finish. Each case keeps its baseline and candidate batches serial and alternates their order. The runner writes one report in case order and records the effective worker count.
+
+```sh
+python3 run.py --compare ../baseline ../candidate --jobs 4 --json-output results.json
+```
+
+Use `--jobs 1` (the default) for final performance comparisons, since cases running concurrently can contend for CPU time, cache, and memory bandwidth.

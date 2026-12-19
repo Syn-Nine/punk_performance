@@ -3,6 +3,7 @@
 
 import argparse
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from html import escape
 import json
 import math
@@ -624,7 +625,10 @@ h6 {{ font-size: 1rem; margin-bottom: .5rem; }}
 </style></head><body><main>
 <h1 id="top">Punk Runtime Performance · {heading}</h1><ul>{details}</ul>{same}
 <p>{escape(metadata["compiler"])} · {escape(metadata["platform"])} · -O2
-{ "· off-screen SDL software renderer for drawing" if metadata["drawing"] else "· headless" }</p>
+{ "· off-screen SDL software renderer for drawing" if metadata["drawing"] else "· headless" }
+· {metadata.get("case_jobs", 1)} case worker(s)</p>
+{'<p>Parallel sampling may increase timing variance. Use --jobs 1 for final regression checks.</p>'
+ if metadata.get("case_jobs", 1) > 1 else ""}
 {summary}{sections}<details><summary>Raw samples and run metadata (JSON)</summary><pre>{escape(raw)}</pre></details>
 <script>
 const summaryTable = document.querySelector("#summary");
@@ -663,12 +667,22 @@ summaryBody.addEventListener("click", (event) => {{
     path.write_text(page, encoding="utf-8")
 
 
+def ordered_map(function, inputs, workers):
+    if workers == 1:
+        return list(map(function, inputs))
+    # The workers mostly wait on independent build or sample subprocesses.
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(function, inputs))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkouts", type=Path, nargs="+", metavar="PUNK_DIR",
                         help="Punk source directory, with or without Git metadata")
     parser.add_argument("--compare", action="store_true", help="compare baseline and candidate in that order")
     parser.add_argument("--case", action="append", help="book section number, repeat to select multiple cases")
+    parser.add_argument("--jobs", type=int, default=1, metavar="N",
+                        help="measure up to N cases concurrently (default: 1)")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--output", type=Path, default=Path("report.html"))
     output.add_argument("--json-output", type=Path, metavar="PATH",
@@ -676,6 +690,8 @@ def main():
     parser.add_argument("--c3c", default="c3c")
     parser.add_argument("--sdl-bindings", type=Path, help="use the same unpacked bindings for both builds")
     args = parser.parse_args()
+    if args.jobs < 1:
+        parser.error("--jobs must be at least 1")
     if len(args.checkouts) != (2 if args.compare else 1):
         parser.error("--compare requires baseline and candidate directories; single mode requires one")
     case_ids = args.case or [path.stem for path in (ROOT / "cases").glob("*.json")]
@@ -693,6 +709,7 @@ def main():
             raise ValueError(f"C3 compiler not found: {args.c3c}")
         compiler = str(Path(compiler).resolve())
         cases = [load_case(case_id) for case_id in sorted(set(case_ids), key=lambda x: tuple(map(int, x.split("."))))]
+        case_jobs = min(args.jobs, len(cases))
         drawing = any("drawing" in case for case in cases)
         allocations = any(case.get(field) for case in cases for field, _, _ in PROFILE_SERIES.values())
         native_baseline = any(case.get("score_metric") in RATIO_SCORES for case in cases)
@@ -703,17 +720,21 @@ def main():
             "compiler": command([compiler, "--version"]).splitlines()[0],
             "platform": platform.platform(),
             "drawing": drawing,
+            "case_jobs": case_jobs,
         }
         bindings = args.sdl_bindings.resolve() if args.sdl_bindings else checkouts[-1] / "lib/sdl3.c3l"
-        with tempfile.TemporaryDirectory(prefix="punk-perf-") as staging:
-            executables = []
+        with tempfile.TemporaryDirectory(prefix="punk-perf-") as directory:
+            staging = Path(directory)
             labels = ("baseline", "candidate") if args.compare else ("Punk",)
-            for index, (label, item) in enumerate(zip(labels, metadata["checkouts"])):
+
+            def build(index):
+                label = labels[index]
+                item = metadata["checkouts"][index]
                 revision = item["revision"] or "Git revision unavailable"
                 progress(f"Building {label} source at {item['path']} ({revision}, -O2)")
                 build_args = [
                     sys.executable, str(harness), "build", "--checkout", item["path"],
-                    "--work", str(Path(staging) / f"build-{index}"), "--c3c", compiler,
+                    "--work", str(staging / f"build-{index}"), "--c3c", compiler,
                     "--bindings", str(bindings),
                 ]
                 if drawing:
@@ -726,9 +747,22 @@ def main():
                     build_args.append("--native-calls")
                 if native_workloads:
                     build_args.append("--native-workloads")
-                executables.append(command(build_args, timeout=190))
+                executable = command(build_args, timeout=190)
                 progress(f"  {label} build complete")
-            results = [(case, measure(executables, harness, case, Path(staging), capture_images=args.json_output is None)) for case in cases]
+                return executable
+
+            executables = ordered_map(build, range(len(checkouts)), len(checkouts))
+
+            def measure_case(case):
+                try:
+                    result = measure(executables, harness, case, staging,
+                                     capture_images=args.json_output is None)
+                except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+                    raise ValueError(f"case {case['id']}: {error}") from error
+                return case, result
+
+            progress(f"Measuring with {case_jobs} case worker(s)")
+            results = ordered_map(measure_case, cases, case_jobs)
         path = args.json_output or args.output
         progress(f"Writing {'JSON' if args.json_output else 'HTML'} report to {path.resolve()}")
         writer = write_json_report if args.json_output else write_report
