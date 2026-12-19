@@ -7,7 +7,7 @@
   ],
   "title": "Small Primitive Draw Submissions",
   "purpose": "Time script-side native rectangle submission separately from renderer queue execution and flush, and from presentation to the off-screen surface.",
-  "fixture": "fixtures/small_primitive_draw_submissions.punk",
+  "fixture": "fixtures/5.5.3-small_primitive_draw_submissions.punk",
   "calls_per_execution": 512,
   "max_execution_seconds": 0.001,
   "budget_statistic": "p90",

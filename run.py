@@ -24,9 +24,9 @@ HARNESS = Path("test/perf/runtime/harness.py")
 COLORS = ("#005e83", "#a54019")
 REGRESSION_PERCENT = 5
 RATIO_SCORES = {
-    "vm_c3_ratio": ("c3_seconds", "VM / direct C3 runtime"),
-    "native_punk_ratio": ("punk_call_seconds", "Native / scripted Punk runtime"),
-    "alternating_single_ratio": ("single_target_seconds", "Alternating / single target runtime"),
+    "vm_c3_ratio": ("execution_seconds", "c3_seconds", "VM / direct C3 runtime"),
+    "punk_native_ratio": ("punk_call_seconds", "execution_seconds", "Scripted Punk / native call runtime"),
+    "alternating_single_ratio": ("execution_seconds", "single_target_seconds", "Alternating / single target runtime"),
 }
 METRICS = {
     ("ns_per_call", "mean"): "Mean time per call (ns)",
@@ -34,7 +34,7 @@ METRICS = {
     ("c3_seconds", "p90"): "p90 direct C3 loop (ms)",
     ("punk_call_seconds", "p90"): "p90 scripted Punk call loop (ms)",
     ("single_target_seconds", "p90"): "p90 single native target loop (ms)",
-    **{(key, "p90"): f"p90 paired {label} ratio" for key, (_, label) in RATIO_SCORES.items()},
+    **{(key, "p90"): f"p90 paired {label} ratio" for key, (_, _, label) in RATIO_SCORES.items()},
     ("control_seconds", "p90"): "p90 precomputed control (ms)",
     ("renderer_flush_seconds", "p90"): "p90 renderer submission and flush (ms)",
     ("presentation_seconds", "p90"): "p90 presentation (ms)",
@@ -128,9 +128,9 @@ def load_case(case_id):
     score_metric = case.get("score_metric", "execution_seconds")
     selected_ratios = metric_ids & RATIO_SCORES.keys()
     if score_metric in RATIO_SCORES:
-        denominator, _ = RATIO_SCORES[score_metric]
-        if selected_ratios != {score_metric} or denominator not in metric_ids:
-            raise ValueError(f"ratio scoring requires its matching ratio and baseline metrics in {path}")
+        numerator, denominator, _ = RATIO_SCORES[score_metric]
+        if selected_ratios != {score_metric} or not {numerator, denominator} <= metric_ids:
+            raise ValueError(f"ratio scoring requires its ratio and both timing metrics in {path}")
     elif score_metric != "execution_seconds" or selected_ratios:
         raise ValueError(f"unsupported score metric in {path}")
     if any(key not in ALLOCATION_METRICS for key in case.get("allocation_metrics", [])):
@@ -281,11 +281,12 @@ def score_batches(case, runs, extra):
     if ratio is None:
         return runs
     # Pair the two loops within each execution before taking p90.
-    denominator, _ = ratio
+    numerator, denominator, _ = ratio
+    timings = {"execution_seconds": runs, **extra}
     return [
-        [[measured / baseline for measured, baseline in zip(measured_batch, baseline_batch)]
-         for measured_batch, baseline_batch in zip(measured_run, baseline_run)]
-        for measured_run, baseline_run in zip(runs, extra[denominator])
+        [[a / b for a, b in zip(numerator_batch, denominator_batch)]
+         for numerator_batch, denominator_batch in zip(numerator_run, denominator_run)]
+        for numerator_run, denominator_run in zip(timings[numerator], timings[denominator])
     ]
 
 
@@ -394,10 +395,11 @@ def case_report(case, result, labels):
     score_note = ""
     charts = ""
     if ratio:
-        denominator, ratio_label = ratio
-        baseline_title = EXTRA_TIMINGS[denominator]
-        score_note = (f"<p>The score is the p90 of {escape(title.lower())} time ÷ "
-                      f"{escape(baseline_title.lower())} time, paired within each execution. "
+        numerator, denominator, ratio_label = ratio
+        numerator_title = EXTRA_TIMINGS.get(numerator, title)
+        denominator_title = EXTRA_TIMINGS.get(denominator, title)
+        score_note = (f"<p>The score is the p90 of {escape(numerator_title.lower())} time ÷ "
+                      f"{escape(denominator_title.lower())} time, paired within each execution. "
                       f"Lower is better. 1.00× indicates parity. The budget applies to {escape(title.lower())} time.</p>")
         charts = cdf(score_series, labels, f"Paired {ratio_label} ratio", ratio=True)
     charts += cdf(series, labels, title, budget * 1000)

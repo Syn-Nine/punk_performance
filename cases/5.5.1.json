@@ -7,7 +7,7 @@
   ],
   "title": "Cheap Scalar Math Calls",
   "purpose": "Measure a fixed loop that invokes Punk’s production integer math::abs with runtime values and accumulates its results.",
-  "fixture": "fixtures/cheap_scalar_math.punk",
+  "fixture": "fixtures/5.5.1-cheap_scalar_math.punk",
   "calls_per_execution": 1000,
   "max_execution_seconds": 0.001,
   "budget_statistic": "p90",

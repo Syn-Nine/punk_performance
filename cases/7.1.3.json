@@ -7,7 +7,7 @@
   ],
   "title": "Object Assignment and Reference Binding",
   "purpose": "Assign or bind an object with 8 or 64 integer-keyed fields, then consume the same two fields in both paths. The summary scores 128 value assignments of the 64-field object.",
-  "fixture": "fixtures/object_assignment_and_reference_binding.punk",
+  "fixture": "fixtures/7.1.3-object_assignment_and_reference_binding.punk",
   "calls_per_execution": 128,
   "primary_timing": "Large object value assignment",
   "max_execution_seconds": 0.001,

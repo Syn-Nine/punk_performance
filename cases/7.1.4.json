@@ -7,7 +7,7 @@
   ],
   "title": "String Assignment and First Mutation",
   "purpose": "Time assignments and first indexed writes separately for 16-byte and 4,096-byte strings, checking source preservation after writes. The summary scores 128 long string assignments.",
-  "fixture": "fixtures/string_assignment_and_first_mutation.punk",
+  "fixture": "fixtures/7.1.4-string_assignment_and_first_mutation.punk",
   "calls_per_execution": 128,
   "primary_timing": "Long string assignment",
   "max_execution_seconds": 0.001,
