@@ -589,6 +589,7 @@ def main():
         allocations = any(case.get(field) for case in cases for field, _, _ in PROFILE_SERIES.values())
         native_baseline = any(case.get("score_metric") in RATIO_SCORES for case in cases)
         native_calls = any(case.get("native_calls") for case in cases)
+        native_workloads = any(case.get("native_workloads") for case in cases)
         metadata = {
             "checkouts": [source_metadata(path) for path in checkouts],
             "compiler": command([compiler, "--version"]).splitlines()[0],
@@ -615,6 +616,8 @@ def main():
                     build_args.append("--native-baseline")
                 if native_calls:
                     build_args.append("--native-calls")
+                if native_workloads:
+                    build_args.append("--native-workloads")
                 executables.append(command(build_args, timeout=190))
                 progress(f"  {label} build complete")
             results = [(case, measure(executables, harness, case, Path(staging))) for case in cases]

@@ -1,0 +1,55 @@
+game "Entity and Object Updates"
+
+const int OPERATIONS = 1024
+const int WORKLOAD = 4
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_c3_seconds = []
+
+fn measure_punk(int seed, int& checksum) -> float {
+    list<obj> entities = []
+    for i in 0..OPERATIONS {
+        obj entity = {
+            int .x = seed + i, int .y = i * 2, int .vx = (i % 8) - 3,
+            int .vy = 2, int .energy = 100
+        }
+        entities.push(entity)
+    }
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        obj& entity = &entities[i]
+        int x = (entity.x as int) + (entity.vx as int)
+        int y = (entity.y as int) + (entity.vy as int)
+        entity.x = x
+        entity.y = y
+        entity.energy -= x > y ? 2 : 1
+    }
+    float elapsed = chrono::monotonic() - started
+    int total = 0
+    for entity in entities {
+        total += (entity.x as int) + 3 * (entity.y as int) + 7 * (entity.energy as int)
+    }
+    checksum = total
+    return elapsed
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 1 + (tick % 251 * 37) % 251
+    int checksum = 0
+    float elapsed = 0.0
+    obj direct = {}
+    if tick % 2 == 0 {
+        elapsed = measure_punk(seed, &checksum)
+        direct = perf::native_workload(WORKLOAD, seed, OPERATIONS)
+    } else {
+        direct = perf::native_workload(WORKLOAD, seed, OPERATIONS)
+        elapsed = measure_punk(seed, &checksum)
+    }
+    if checksum != (direct.checksum as int) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+    perf_c3_seconds.push((direct.elapsed_ns as int) / 1000000000.0)
+}

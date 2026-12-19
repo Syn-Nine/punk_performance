@@ -1,0 +1,62 @@
+game "Value Copies and First Mutation"
+
+const int OPERATIONS = 512
+const int WORKLOAD = 7
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_c3_seconds = []
+
+fn measure_punk(int seed, int& checksum) -> float {
+    list<int> source = []
+    for i in 0..32 {
+        source.push((seed + i * 7) % 256)
+    }
+    list<list<int>> snapshots = []
+    for i in 0..OPERATIONS {
+        snapshots.push([])
+    }
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        list<int> snapshot = source
+        snapshot[i % 32] += i + 1
+        snapshots[i] = snapshot
+    }
+    float elapsed = chrono::monotonic() - started
+
+    int total = 0
+    for j in 0..32 {
+        total += (source[j] as int) * (j + 1)
+    }
+    for i in 0..OPERATIONS {
+        list<int> snapshot = snapshots[i]
+        if len(snapshot) != 32 {
+            perf_bad += 1
+        }
+        for j in 0..32 {
+            total += (snapshot[j] as int) * (j + 1) + (i % 8)
+        }
+    }
+    checksum = total
+    return elapsed
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 1 + (tick % 251 * 37) % 251
+    int checksum = 0
+    float elapsed = 0.0
+    obj direct = {}
+    if tick % 2 == 0 {
+        elapsed = measure_punk(seed, &checksum)
+        direct = perf::native_workload(WORKLOAD, seed, OPERATIONS)
+    } else {
+        direct = perf::native_workload(WORKLOAD, seed, OPERATIONS)
+        elapsed = measure_punk(seed, &checksum)
+    }
+    if checksum != (direct.checksum as int) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+    perf_c3_seconds.push((direct.elapsed_ns as int) / 1000000000.0)
+}

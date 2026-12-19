@@ -1,0 +1,43 @@
+game "Sequential Traversal and Reduction"
+
+const int OPERATIONS = 4096
+const int WORKLOAD = 3
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_c3_seconds = []
+
+fn measure_punk(int seed, int& checksum) -> float {
+    list<int> values = []
+    for i in 0..OPERATIONS {
+        values.push((seed + i * 13 + i % 19) % 256)
+    }
+    int total = 0
+    float started = chrono::monotonic()
+    for value in values {
+        total += (value * value + value) % 1024
+    }
+    float elapsed = chrono::monotonic() - started
+    checksum = total
+    return elapsed
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 1 + (tick % 251 * 37) % 251
+    int checksum = 0
+    float elapsed = 0.0
+    obj direct = {}
+    if tick % 2 == 0 {
+        elapsed = measure_punk(seed, &checksum)
+        direct = perf::native_workload(WORKLOAD, seed, OPERATIONS)
+    } else {
+        direct = perf::native_workload(WORKLOAD, seed, OPERATIONS)
+        elapsed = measure_punk(seed, &checksum)
+    }
+    if checksum != (direct.checksum as int) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+    perf_c3_seconds.push((direct.elapsed_ns as int) / 1000000000.0)
+}

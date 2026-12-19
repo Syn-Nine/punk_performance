@@ -1,0 +1,63 @@
+game "Temporary Containers and Retained Results"
+
+const int OPERATIONS = 1024
+const int WORKLOAD = 8
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_c3_seconds = []
+
+fn make_result(int seed, int row) -> list<int> {
+    list<int> result = []
+    for j in 0..(4 + (row % 4)) {
+        result.push((seed + row * 3 + j * 7) % 256)
+    }
+    return result
+}
+
+fn measure_punk(int seed, int& checksum) -> float {
+    list<list<int>> results = []
+    for i in 0..OPERATIONS {
+        results.push([])
+    }
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        results[i] = make_result(seed, i)
+    }
+    float elapsed = chrono::monotonic() - started
+
+    int total = 0
+    for i in 0..OPERATIONS {
+        list<int> result = results[i]
+        int size = len(result)
+        if size != 4 + (i % 4) {
+            perf_bad += 1
+        }
+        total += size
+        for j in 0..size {
+            total += (result[j] as int) * (j + 1) + (i % 8)
+        }
+    }
+    checksum = total
+    return elapsed
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 1 + (tick % 251 * 37) % 251
+    int checksum = 0
+    float elapsed = 0.0
+    obj direct = {}
+    if tick % 2 == 0 {
+        elapsed = measure_punk(seed, &checksum)
+        direct = perf::native_workload(WORKLOAD, seed, OPERATIONS)
+    } else {
+        direct = perf::native_workload(WORKLOAD, seed, OPERATIONS)
+        elapsed = measure_punk(seed, &checksum)
+    }
+    if checksum != (direct.checksum as int) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+    perf_c3_seconds.push((direct.elapsed_ns as int) / 1000000000.0)
+}

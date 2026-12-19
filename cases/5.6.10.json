@@ -1,0 +1,36 @@
+{
+  "id": "5.6.10",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.6 Punk Workloads Against Optimized C3"
+  ],
+  "title": "String Processing",
+  "purpose": "Classify the same short ASCII labels and total the lengths of the final fields of enemy labels. Both paths use their normal string operations.",
+  "fixture": "fixtures/5.6.10-string_processing.punk",
+  "calls_per_execution": 2048,
+  "native_workloads": true,
+  "primary_timing": "Punk workload",
+  "score_metric": "vm_c3_ratio",
+  "max_execution_seconds": 0.008,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "vm_c3_ratio",
+      "summary": "p90"
+    },
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "c3_seconds",
+      "summary": "p90"
+    }
+  ]
+}

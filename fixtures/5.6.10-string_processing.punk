@@ -1,0 +1,50 @@
+game "String Processing"
+
+const int OPERATIONS = 2048
+const int WORKLOAD = 9
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_c3_seconds = []
+
+fn measure_punk(int seed, int& checksum) -> float {
+    list<string> choices = [
+        "enemy:scout:ready", "ally:medic:ready", "enemy:guard:patrol", "prop:door:closed",
+        "enemy:captain:alert", "ally:scout:idle", "enemy:bat:asleep", "prop:lamp:lit"
+    ]
+    list<string> labels = []
+    for i in 0..OPERATIONS {
+        labels.push(choices[(i + seed) % 8])
+    }
+    int total = 0
+    float started = chrono::monotonic()
+    for label in labels {
+        if str::starts_with(label, "enemy:") {
+            list<string> fields = str::split(label, ":")
+            total += len(fields[2])
+        }
+    }
+    float elapsed = chrono::monotonic() - started
+    checksum = total
+    return elapsed
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 1 + (tick % 251 * 37) % 251
+    int checksum = 0
+    float elapsed = 0.0
+    obj direct = {}
+    if tick % 2 == 0 {
+        elapsed = measure_punk(seed, &checksum)
+        direct = perf::native_workload(WORKLOAD, seed, OPERATIONS)
+    } else {
+        direct = perf::native_workload(WORKLOAD, seed, OPERATIONS)
+        elapsed = measure_punk(seed, &checksum)
+    }
+    if checksum != (direct.checksum as int) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+    perf_c3_seconds.push((direct.elapsed_ns as int) / 1000000000.0)
+}
