@@ -14,7 +14,7 @@ Manifests in `cases/` identify each workload by performance book section number.
 
 Reports embed their own plots and raw samples. Comparison mode alternates execution order across process pairs and estimates the interval for mean percentage change by resampling those pairs. The empirical CDFs use individual execution times.
 
-The report summary scores each timing workload at the nearest-rank p90. In comparison mode, light green marks a candidate score more than 5% lower than baseline, and light red marks a score more than 5% higher. In single mode, light red marks a failed runtime budget. Select a summary row to open its results and use **Back to top** to return to the summary.
+The report summary scores each timing workload at the nearest-rank p90. In comparison mode, light green marks a candidate score more than 5% lower than baseline, and light red marks a score more than 5% higher. In single mode, light red marks a failed runtime budget. Select a column header to sort ascending and select it again to sort descending. Score columns sort elapsed times and ratios in separate groups. Select a summary row to open its results and use **Back to top** to return to the summary.
 
 Punk-to-native C3 comparisons divide Punk elapsed time by native C3 elapsed time for equivalent work. The score is the p90 of the paired ratios. Below 1.00× means Punk is faster, and 1.00× indicates parity.
 

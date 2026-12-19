@@ -362,7 +362,9 @@ def summary_report(results, compare):
     else:
         headings = ("Test", "p90 score", "Budget", "Status")
         legend = "Light red marks tests that exceeded their runtime budget."
-    header = "".join(f'<th scope="col">{heading}</th>' for heading in headings)
+    header = "".join(
+        f'<th scope="col"><button type="button">{heading}</button></th>' for heading in headings
+    )
     rows = []
     for case, (runs, extra, _, _) in results:
         series = flatten_batches(runs)
@@ -370,15 +372,18 @@ def summary_report(results, compare):
         limit = case["max_execution_seconds"]
         statistic = case["budget_statistic"]
         statuses = [budget_status(budget_score(statistic, values), limit) for values in series]
-        if case.get("score_metric") in RATIO_SCORES:
+        ratio_score = case.get("score_metric") in RATIO_SCORES
+        if ratio_score:
             cells = [f"{score:.2f}×" for score in scores]
         else:
             cells = [f"{score * 1000:.4f} ms" for score in scores]
+        sort_values = [(score, int(ratio_score)) for score in scores]
         row_style = ""
         if compare:
             baseline, candidate = scores
             delta = 100 * (candidate / baseline - 1)
             cells.append(f"{delta:+.2f}%")
+            sort_values.append((delta, 0))
             if candidate < baseline * (1 - threshold):
                 row_style = ' class="improved"'
             elif candidate > baseline * (1 + threshold):
@@ -571,6 +576,10 @@ table {{ width: 100%; border-collapse: collapse; }} td, th {{ padding: .45rem .8
 #summary a:visited, .back-to-top:visited {{ color: #574578; }}
 #summary a:hover, #summary a:focus-visible, .back-to-top:hover, .back-to-top:focus-visible {{ color: #093f55; }}
 #summary tbody tr:hover a, #summary tbody tr:focus-within a {{ text-decoration-thickness: .16em; }}
+#summary th button {{ font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }}
+#summary th button::after {{ content: " ↕"; }}
+#summary th[aria-sort="ascending"] button::after {{ content: " ↑"; }}
+#summary th[aria-sort="descending"] button::after {{ content: " ↓"; }}
 #summary tr.flagged {{ background: #fce8e8; }}
 #summary tr.improved {{ background: #e6f4ea; }}
 figure {{ margin: 1.2rem 0; }} svg {{ width: 100%; background: #f6f8fa; }} svg text {{ font-size: 12px; }}
@@ -584,7 +593,31 @@ h6 {{ font-size: 1rem; margin-bottom: .5rem; }}
 { "· off-screen SDL software renderer for drawing" if metadata["drawing"] else "· headless" }</p>
 {summary}{sections}<details><summary>Raw samples and run metadata (JSON)</summary><pre>{escape(raw)}</pre></details>
 <script>
-document.querySelector("#summary tbody").addEventListener("click", (event) => {{
+const summaryTable = document.querySelector("#summary");
+const summaryBody = summaryTable.tBodies[0];
+const headers = Array.from(summaryTable.tHead.rows[0].cells);
+const collator = new Intl.Collator(undefined, {{ numeric: true }});
+headers.forEach((header, column) => {{
+    header.querySelector("button").addEventListener("click", () => {{
+        const descending = header.getAttribute("aria-sort") === "ascending";
+        headers.forEach(cell => cell.removeAttribute("aria-sort"));
+        header.setAttribute("aria-sort", descending ? "descending" : "ascending");
+        const direction = descending ? -1 : 1;
+        const rows = Array.from(summaryBody.rows);
+        rows.sort((left, right) => {{
+            const a = left.cells[column];
+            const b = right.cells[column];
+            if (a.dataset.value !== undefined) {{
+                // Keep elapsed times and dimensionless ratios in separate groups.
+                return (Number(a.dataset.group) - Number(b.dataset.group)) ||
+                    direction * (Number(a.dataset.value) - Number(b.dataset.value));
+            }}
+            return direction * collator.compare(a.textContent.trim(), b.textContent.trim());
+        }});
+        rows.forEach(row => summaryBody.appendChild(row));
+    }});
+}});
+summaryBody.addEventListener("click", (event) => {{
     if (event.target.closest("a")) return;
     const row = event.target.closest("tr");
     if (row) window.location.hash = row.querySelector("a").hash;
