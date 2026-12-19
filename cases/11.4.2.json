@@ -1,0 +1,39 @@
+{
+  "id": "11.4.2",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 11 — Numerical Benchmark Kernels",
+    "11.4 Fast Fourier Transform"
+  ],
+  "title": "Inverse FFT and Round-Trip Error",
+  "purpose": "Time inverse radix-2 FFT with 1/N normalization on reference spectra, and check forward–inverse reconstruction separately.",
+  "fixture": "fixtures/11.4.2-inverse_fft_and_round_trip_error.punk",
+  "calls_per_execution": 1,
+  "primary_timing": "64-point inverse FFT",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 100
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "16-point inverse FFT"
+  },
+  "observation_labels": {
+    "inverse_error_1": "64-point inverse maximum component error",
+    "roundtrip_error_1": "64-point reconstruction maximum component error",
+    "inverse_error_2": "16-point inverse maximum component error",
+    "roundtrip_error_2": "16-point reconstruction maximum component error"
+  }
+}

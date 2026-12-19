@@ -1,0 +1,290 @@
+game "SciMark Kernel Mix"
+
+const int OPERATIONS = 1
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_fft_seconds = []
+list<float> perf_sor_seconds = []
+list<float> perf_mc_seconds = []
+list<float> perf_sparse_seconds = []
+list<float> perf_lu_seconds = []
+
+fn draw_points(int count) -> list<ivec2> {
+    random::srand(187)
+    list<ivec2> points = []
+    for i in 0..count {
+        ivec2 point = [rand(0, 1024), rand(0, 1024)]
+        points.push(point)
+    }
+    return points
+}
+
+fn inside(ivec2 point) -> bool {
+    return point.x * point.x + point.y * point.y <= 1048576
+}
+
+fn count_inside(list<ivec2>& points) -> int {
+    int hits = 0
+    for point in points {
+        if inside(point) { hits += 1 }
+    }
+    return hits
+}
+
+fn point_checksum(list<ivec2>& points) -> int {
+    int checksum = 0
+    for point in points {
+        checksum = (checksum * 31 + point.x * 1024 + point.y) % 131071
+    }
+    return checksum
+}
+
+fn initial_grid(int side) -> list<float> {
+    list<float> grid = []
+    for r in 0..side {
+        for c in 0..side {
+            float value = 0.0
+            if r == 0 || c == 0 || r == side - 1 || c == side - 1 {
+                value = (r + c) / 8.0
+            }
+            grid.push(value)
+        }
+    }
+    return grid
+}
+
+fn relax(list<float>& grid, int side, int sweeps, float omega) {
+    for sweep in 0..sweeps {
+        for r in 1..(side - 1) {
+            for c in 1..(side - 1) {
+                int i = r * side + c
+                float average = 0.25 * (grid[i - side] + grid[i + side] + grid[i - 1] + grid[i + 1])
+                float previous = grid[i]
+                grid[i] = previous + omega * (average - previous)
+            }
+        }
+    }
+}
+
+fn grid_matches(list<float>& grid, list<float>& expected) -> bool {
+    for i in 0..len(expected) {
+        if !(math::abs(grid[i] - expected[i]) < 0.00002) { return false }
+    }
+    return true
+}
+
+fn grid_residual(list<float>& grid, int side) -> float {
+    float largest = 0.0
+    for r in 1..(side - 1) {
+        for c in 1..(side - 1) {
+            int i = r * side + c
+            float residual = math::abs(4.0 * grid[i] - grid[i - side] - grid[i + side] - grid[i - 1] - grid[i + 1])
+            if residual > largest { largest = residual }
+        }
+    }
+    return largest
+}
+
+fn make_order(int size) -> list<int> {
+    list<int> order = []
+    for i in 0..size {
+        int bits = i
+        int remaining = size
+        int reversed = 0
+        while remaining > 1 {
+            reversed = reversed * 2 + bits % 2
+            bits = math::div(bits, 2)
+            remaining = math::div(remaining, 2)
+        }
+        order.push(reversed)
+    }
+    return order
+}
+
+fn make_twiddles(int size, bool inverse) -> list<vec2> {
+    list<vec2> roots = []
+    float step = -6.283185307179586 / (size as float)
+    if inverse { step = -step }
+    for i in 0..math::div(size, 2) {
+        float angle = i * step
+        vec2 root = [math::cos(angle), math::sin(angle)]
+        roots.push(root)
+    }
+    return roots
+}
+
+fn copy_signal(list<vec2>& signal) -> list<vec2> {
+    list<vec2> result = []
+    for value in signal { result.push(value) }
+    return result
+}
+
+fn transform(list<vec2>& data, list<int>& order, list<vec2>& roots, bool inverse) {
+    int size = len(data)
+    for i in 0..size {
+        int j = order[i]
+        if j > i {
+            vec2 saved = data[i]
+            data[i] = data[j]
+            data[j] = saved
+        }
+    }
+
+    int width = 2
+    while width <= size {
+        int half = math::div(width, 2)
+        int stride = math::div(size, width)
+        for first in 0..size by width {
+            for offset in 0..half {
+                int low = first + offset
+                int high = low + half
+                vec2 left = data[low]
+                vec2 right = data[high]
+                vec2 root = roots[offset * stride]
+                vec2 rotated = [root.x * right.x - root.y * right.y, root.x * right.y + root.y * right.x]
+                data[low] = left + rotated
+                data[high] = left - rotated
+            }
+        }
+        width *= 2
+    }
+    if inverse {
+        float scale = 1.0 / (size as float)
+        for i in 0..size {
+            vec2 value = data[i]
+            data[i] = value * scale
+        }
+    }
+}
+
+fn spectrum_error(list<vec2>& actual, list<vec2>& expected) -> float {
+    float largest = 0.0
+    for i in 0..len(expected) {
+        vec2 difference = actual[i] - expected[i]
+        float error = math::max(math::abs(difference.x), math::abs(difference.y))
+        if !(error >= 0.0) { perf_bad += 1 }
+        if error > largest { largest = error }
+    }
+    return largest
+}
+
+fn factor(list<float> input, int size, list<int>& permutation) -> list<float> {
+    for i in 0..size { permutation[i] = i }
+    for lead in 0..size {
+        int pivot = lead
+        for r in (lead + 1)..size {
+            if math::abs(input[r * size + lead]) > math::abs(input[pivot * size + lead]) { pivot = r }
+        }
+        if pivot != lead {
+            int row_id = permutation[pivot]
+            permutation[pivot] = permutation[lead]
+            permutation[lead] = row_id
+            for c in 0..size {
+                float held = input[lead * size + c]
+                input[lead * size + c] = input[pivot * size + c]
+                input[pivot * size + c] = held
+            }
+        }
+        for r in (lead + 1)..size {
+            float coefficient = input[r * size + lead] / input[lead * size + lead]
+            input[r * size + lead] = coefficient
+            for c in (lead + 1)..size { input[r * size + c] -= coefficient * input[lead * size + c] }
+        }
+    }
+    return input
+}
+
+fn factor_error(list<float>& matrix, list<float>& factors, list<int>& permutation, int size) -> float {
+    float largest = 0.0
+    for r in 0..size {
+        for c in 0..size {
+            float total = 0.0
+            for k in 0..size {
+                if k <= c && k <= r {
+                    float left = 1.0
+                    if k < r { left = factors[r * size + k] }
+                    total += left * factors[k * size + c]
+                }
+            }
+            float error = math::abs(total - matrix[permutation[r] * size + c])
+            if !(error >= 0.0) { perf_bad += 1 }
+            if error > largest { largest = error }
+        }
+    }
+    return largest
+}
+
+fn multiply(list<int>& offsets, list<int>& indices, list<float>& weights, list<float>& input, list<float>& result) {
+    for r in 0..(len(offsets) - 1) {
+        float value = 0.0
+        for k in offsets[r]..offsets[r + 1] { value += weights[k] * input[indices[k]] }
+        result[r] = value
+    }
+}
+
+fn measure_combined_numerical_kernels() {
+    list<vec2> frequency = [
+        [-5.000000000000, -1.500000000000], [2.000000000000, 0.000000000000], [-2.000000000000, 1.500000000000],
+        [5.000000000000, -0.500000000000], [1.000000000000, 1.000000000000], [-3.000000000000, -1.000000000000],
+        [4.000000000000, 0.500000000000], [0.000000000000, -1.500000000000], [-4.000000000000, 0.000000000000],
+        [3.000000000000, 1.500000000000], [-1.000000000000, -0.500000000000], [-5.000000000000, 1.000000000000],
+        [2.000000000000, -1.000000000000], [-2.000000000000, 0.500000000000], [5.000000000000, -1.500000000000],
+        [1.000000000000, 0.000000000000]
+    ]
+    list<int> order = make_order(16)
+    list<vec2> roots = make_twiddles(16, false)
+    list<float> grid = initial_grid(6)
+    list<ivec2> points = draw_points(64)
+    list<int> offsets = [0,2,4,6,8]
+    list<int> indices = [0,1,1,2,2,3,0,3]
+    list<float> weights = [1,2,3,4,5,6,7,8]
+    list<float> input = [1,4,2,5]
+    list<float> output = [0,0,0,0]
+    list<float> matrix = [0,2,1,1,4,0,2,1,5]
+    list<int> permutation = [0,1,2]
+    float started = chrono::monotonic()
+    transform(&frequency, &order, &roots, false)
+    float after_fft = chrono::monotonic()
+    relax(&grid, 6, 2, 1.25)
+    float after_sor = chrono::monotonic()
+    int hits = count_inside(&points)
+    float after_mc = chrono::monotonic()
+    multiply(&offsets, &indices, &weights, &input, &output)
+    float after_sparse = chrono::monotonic()
+    list<float> factors = factor(matrix, 3, &permutation)
+    float after_lu = chrono::monotonic()
+    float elapsed = chrono::monotonic() - started
+    list<vec2> expected_spectrum = [
+        [1.000000000000, -1.500000000000], [4.118255986133, -6.635335365498], [0.606601717798, 4.136038969321],
+        [-11.957836033317, 4.206123518681], [-10.000000000000, -0.500000000000], [6.710659432439, 3.377696393935],
+        [-18.949747468306, -19.863961030679], [-13.957633775391, -11.463762490244], [-1.000000000000, -1.500000000000],
+        [3.538598263359, 8.463762490245], [-20.606601717798, 16.863961030679], [11.614690282809, -6.377696393935],
+        [-14.000000000000, -2.500000000000], [-10.367513681932, -7.206123518681], [-9.050252531694, -7.136038969321],
+        [2.300779525899, 3.635335365498]
+    ]
+    list<float> expected_grid = [
+        0.0, 0.125, 0.25, 0.375, 0.5,
+        0.625, 0.125, 0.122680664062, 0.157489776611, 0.28657078743,
+        0.505523756146, 0.75, 0.25, 0.157489776611, 0.124073028564,
+        0.259340927005, 0.548535780981, 0.875, 0.375, 0.28657078743,
+        0.259340927005, 0.439284788445, 0.815754386131, 1.0, 0.5,
+        0.505523756146, 0.548535780981, 0.815754386131, 0.965287086146, 1.125,
+        0.625, 0.75, 0.875, 1.0, 1.125,
+        1.25
+    ]
+    list<float> expected_sparse = [9.0, 20.0, 40.0, 47.0]
+    if !(spectrum_error(&frequency, &expected_spectrum) < 0.00012) { perf_bad += 1 }
+    if !grid_matches(&grid, &expected_grid) || hits != 49 || output != expected_sparse { perf_bad += 1 }
+    if !(factor_error(&matrix, &factors, &permutation, 3) < 0.00005) { perf_bad += 1 }
+    perf_fft_seconds.push(after_fft - started)
+    perf_sor_seconds.push(after_sor - after_fft)
+    perf_mc_seconds.push(after_mc - after_sor)
+    perf_sparse_seconds.push(after_sparse - after_mc)
+    perf_lu_seconds.push(after_lu - after_sparse)
+    perf_seconds.push(elapsed)
+}
+
+update {
+    measure_combined_numerical_kernels()
+}

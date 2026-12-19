@@ -1,0 +1,43 @@
+{
+  "id": "11.5.2",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 11 — Numerical Benchmark Kernels",
+    "11.5 N-Body Simulation and Mandelbrot"
+  ],
+  "title": "Mandelbrot Escape-Time Tiles",
+  "purpose": "Measure escape counts for equally sized interior, exterior, and boundary tiles with a 32-iteration cap.",
+  "fixture": "fixtures/11.5.2-mandelbrot_escape_time_tiles.punk",
+  "calls_per_execution": 64,
+  "primary_timing": "Interior tile",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 100
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Exterior tile",
+    "variant_3_seconds": "Boundary tile"
+  },
+  "observation_labels": {
+    "interior_iterations": "Interior tile total orbit iterations",
+    "exterior_iterations": "Exterior tile total orbit iterations",
+    "boundary_iterations": "Boundary tile total orbit iterations"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "11.2.2",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 11 — Numerical Benchmark Kernels",
+    "11.2 Monte Carlo Sampling"
+  ],
+  "title": "Seeded Random Generation and Sampling",
+  "purpose": "Time seeded generation and classification of the same pairs as §11.2.1. Check the sequence and hit count after timing.",
+  "fixture": "fixtures/11.2.2-seeded_random_generation_and_sampling.punk",
+  "calls_per_execution": 512,
+  "primary_timing": "Generate and classify pairs",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 100
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    }
+  ],
+  "observation_labels": {
+    "pi_estimate": "Estimate of π"
+  }
+}

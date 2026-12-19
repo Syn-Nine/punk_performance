@@ -1,0 +1,26 @@
+{
+  "id": "11.1.1",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 11 — Numerical Benchmark Kernels",
+    "11.1 Spectral Norm and SciMark Workloads"
+  ],
+  "title": "Spectral Norm by Power Iteration",
+  "purpose": "Run five fixed-size spectral norm power iterations with reused vectors. Verify the norm against a stored double-precision reference.",
+  "fixture": "fixtures/11.1.1-spectral_norm_by_power_iteration.punk",
+  "calls_per_execution": 1,
+  "primary_timing": "Punk spectral norm",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 100
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    }
+  ]
+}

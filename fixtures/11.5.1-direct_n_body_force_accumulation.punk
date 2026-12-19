@@ -1,0 +1,124 @@
+game "Direct N-Body Force Accumulation"
+
+const int OPERATIONS = 1
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_ordered_interactions = []
+list<float> perf_symmetric_interactions = []
+
+const int BODIES = 12
+list<vec3> positions = [
+    [-2, -1.0, 0.0], [-1, -1.0, 0.5], [0, -1.0, 1.0],
+    [1, -1.0, 0.25], [-2, 0.25, 0.75], [-1, 0.25, 0.0],
+    [0, 0.25, 0.5], [1, 0.25, 1.0], [-2, 1.5, 0.25],
+    [-1, 1.5, 0.75], [0, 1.5, 0.0], [1, 1.5, 0.5]
+]
+list<float> masses = [1.0, 1.25, 1.5, 1.75, 2.0, 1.0, 1.25, 1.5, 1.75, 2.0, 1.0, 1.25]
+list<vec3> expected = [
+    [
+        1.944761831272, 1.796231831796, 1.161799064095
+    ],
+    [
+        0.807095515390, 2.230008099485, 0.065375267367
+    ],
+    [
+        -0.376205789880, 2.003492289351, -1.622344387933
+    ],
+    [
+        -1.920650197548, 1.589473268309, 0.987745044117
+    ],
+    [
+        2.234680085326, 0.593429364028, -1.034190293509
+    ],
+    [
+        0.376221810954, 0.325600382142, 2.260081337074
+    ],
+    [
+        -0.603587512234, -0.090969376675, 0.253519498525
+    ],
+    [
+        -2.321913372587, -0.217819363297, -1.392915437976
+    ],
+    [
+        2.359999289050, -1.847477575863, 1.001925389195
+    ],
+    [
+        -0.169433414510, -2.030744134282, -1.244291895080
+    ],
+    [
+        -0.849607506390, -1.914039442336, 1.788689553882
+    ],
+    [
+        -2.062349318272, -1.787170788375, -0.009006043737
+    ]
+]
+
+fn contribution(vec3 delta) -> vec3 {
+    float distance_squared = dot(delta, delta) + 0.125
+    float inverse_cube = 1.0 / (distance_squared * math::sqrt(distance_squared))
+    return delta * inverse_cube
+}
+
+fn measure_ordered_pairs() {
+    list<vec3> accelerations = []
+    for i in 0..BODIES { accelerations.push([0,0,0]) }
+    int pairs = 0
+    float started = chrono::monotonic()
+    for i in 0..BODIES {
+        vec3 total = [0,0,0]
+        for j in 0..BODIES {
+            if i != j {
+                vec3 delta = positions[j] - positions[i]
+                total += contribution(delta) * masses[j]
+                pairs += 1
+            }
+        }
+        accelerations[i] = total
+    }
+    float elapsed = chrono::monotonic() - started
+    if pairs != 132 { perf_bad += 1 }
+    for i in 0..BODIES {
+        vec3 delta = accelerations[i] - expected[i]
+        if !(math::abs(delta.x) <= 0.000015 && math::abs(delta.y) <= 0.000015 && math::abs(delta.z) <= 0.000015) { perf_bad += 1 }
+    }
+    perf_ordered_interactions.push(pairs as float)
+    perf_seconds.push(elapsed)
+}
+
+fn measure_symmetric_pairs() {
+    list<vec3> accelerations = []
+    for i in 0..BODIES { accelerations.push([0,0,0]) }
+    int pairs = 0
+    float started = chrono::monotonic()
+    for i in 0..BODIES {
+        for j in (i + 1)..BODIES {
+            vec3 delta = positions[j] - positions[i]
+            vec3 unit = contribution(delta)
+            accelerations[i] = (accelerations[i] as vec3) + unit * masses[j]
+            accelerations[j] = (accelerations[j] as vec3) - unit * masses[i]
+            pairs += 1
+        }
+    }
+    float elapsed = chrono::monotonic() - started
+    if pairs != 66 { perf_bad += 1 }
+    for i in 0..BODIES {
+        vec3 delta = accelerations[i] - expected[i]
+        if !(math::abs(delta.x) <= 0.000015 && math::abs(delta.y) <= 0.000015 && math::abs(delta.z) <= 0.000015) { perf_bad += 1 }
+    }
+    perf_symmetric_interactions.push(pairs as float)
+    perf_variant_2_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 2
+    for i in 0..2 {
+        int variant = (first + i) % 2
+        if variant == 0 {
+            measure_ordered_pairs()
+        } else {
+            measure_symmetric_pairs()
+        }
+    }
+}

@@ -1,0 +1,56 @@
+game "Spectral Norm by Power Iteration"
+
+const int OPERATIONS = 1
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+
+const int SIZE = 12
+
+fn vector(float value) -> list<float> {
+    list<float> values = []
+    for i in 0..SIZE { values.push(value) }
+    return values
+}
+
+fn multiply(list<float>& input, list<float>& output, bool transpose) {
+    for i in 0..SIZE {
+        float total = 0.0
+        for j in 0..SIZE {
+            int pair = i + j
+            float denominator = (pair * (pair + 1)) / 2.0 + 1.0
+            if transpose { denominator += j } else { denominator += i }
+            total += input[j] / denominator
+        }
+        output[i] = total
+    }
+}
+
+fn product(list<float>& left, list<float>& right) -> float {
+    float total = 0.0
+    for i in 0..SIZE { total += left[i] * right[i] }
+    return total
+}
+
+fn measure_punk_spectral_norm() {
+    list<float> u = vector(1.0)
+    list<float> other = vector(0.0)
+    list<float> scratch = vector(0.0)
+    float started = chrono::monotonic()
+    for i in 0..5 {
+        multiply(&u, &scratch, false)
+        multiply(&scratch, &other, true)
+        multiply(&other, &scratch, false)
+        multiply(&scratch, &u, true)
+    }
+    float norm = math::sqrt(product(&u, &other) / product(&other, &other))
+    float elapsed = chrono::monotonic() - started
+    if !(math::abs(norm - 1.27273551126191) < 0.000005) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+update {
+    measure_punk_spectral_norm()
+}

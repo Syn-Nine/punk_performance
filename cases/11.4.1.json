@@ -1,0 +1,37 @@
+{
+  "id": "11.4.1",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 11 — Numerical Benchmark Kernels",
+    "11.4 Fast Fourier Transform"
+  ],
+  "title": "Forward Radix-2 FFT",
+  "purpose": "Apply in-place forward radix-2 FFTs with precomputed permutation and roots at two lengths. Compare every output with a direct double-precision DFT.",
+  "fixture": "fixtures/11.4.1-forward_radix_2_fft.punk",
+  "calls_per_execution": 1,
+  "primary_timing": "64-point forward FFT",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 100
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "16-point forward FFT"
+  },
+  "observation_labels": {
+    "forward_error_1": "64-point FFT maximum component error",
+    "forward_error_2": "16-point FFT maximum component error"
+  }
+}

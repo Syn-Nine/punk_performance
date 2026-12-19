@@ -1,0 +1,37 @@
+{
+  "id": "11.3.1",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 11 — Numerical Benchmark Kernels",
+    "11.3 Successive Over-Relaxation on Grids"
+  ],
+  "title": "Fixed-Sweep Gauss–Seidel SOR",
+  "purpose": "Time three fixed row-major SOR sweeps at the same relaxation factor on two grid sizes. Validate all cells, including boundaries.",
+  "fixture": "fixtures/11.3.1-fixed_sweep_gauss_seidel_sor.punk",
+  "calls_per_execution": 1,
+  "primary_timing": "SOR on 12×12 interior",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 100
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "SOR on 6×6 interior"
+  },
+  "observation_labels": {
+    "updates_1": "12×12 interior cell updates",
+    "updates_2": "6×6 interior cell updates"
+  }
+}

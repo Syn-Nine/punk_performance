@@ -1,0 +1,200 @@
+game "FFT Setup and Workspace Reuse"
+
+const int OPERATIONS = 8
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_fresh_setup_seconds = []
+list<float> perf_fresh_transform_seconds = []
+list<float> perf_reused_setup_seconds = []
+list<float> perf_reused_transform_seconds = []
+list<float> perf_variant_2_seconds = []
+
+fn make_order(int size) -> list<int> {
+    list<int> order = []
+    for i in 0..size {
+        int bits = i
+        int remaining = size
+        int reversed = 0
+        while remaining > 1 {
+            reversed = reversed * 2 + bits % 2
+            bits = math::div(bits, 2)
+            remaining = math::div(remaining, 2)
+        }
+        order.push(reversed)
+    }
+    return order
+}
+
+fn make_twiddles(int size, bool inverse) -> list<vec2> {
+    list<vec2> roots = []
+    float step = -6.283185307179586 / (size as float)
+    if inverse { step = -step }
+    for i in 0..math::div(size, 2) {
+        float angle = i * step
+        vec2 root = [math::cos(angle), math::sin(angle)]
+        roots.push(root)
+    }
+    return roots
+}
+
+fn copy_signal(list<vec2>& signal) -> list<vec2> {
+    list<vec2> result = []
+    for value in signal { result.push(value) }
+    return result
+}
+
+fn transform(list<vec2>& data, list<int>& order, list<vec2>& roots, bool inverse) {
+    int size = len(data)
+    for i in 0..size {
+        int j = order[i]
+        if j > i {
+            vec2 saved = data[i]
+            data[i] = data[j]
+            data[j] = saved
+        }
+    }
+
+    int width = 2
+    while width <= size {
+        int half = math::div(width, 2)
+        int stride = math::div(size, width)
+        for first in 0..size by width {
+            for offset in 0..half {
+                int low = first + offset
+                int high = low + half
+                vec2 left = data[low]
+                vec2 right = data[high]
+                vec2 root = roots[offset * stride]
+                vec2 rotated = [root.x * right.x - root.y * right.y, root.x * right.y + root.y * right.x]
+                data[low] = left + rotated
+                data[high] = left - rotated
+            }
+        }
+        width *= 2
+    }
+    if inverse {
+        float scale = 1.0 / (size as float)
+        for i in 0..size {
+            vec2 value = data[i]
+            data[i] = value * scale
+        }
+    }
+}
+
+fn spectrum_error(list<vec2>& actual, list<vec2>& expected) -> float {
+    float largest = 0.0
+    for i in 0..len(expected) {
+        vec2 difference = actual[i] - expected[i]
+        float error = math::max(math::abs(difference.x), math::abs(difference.y))
+        if !(error >= 0.0) { perf_bad += 1 }
+        if error > largest { largest = error }
+    }
+    return largest
+}
+
+list<list<vec2>> signals = [
+    [
+        [-5.000000000000, -1.500000000000], [2.000000000000, 0.000000000000], [-2.000000000000, 1.500000000000],
+        [5.000000000000, -0.500000000000], [1.000000000000, 1.000000000000], [-3.000000000000, -1.000000000000],
+        [4.000000000000, 0.500000000000], [0.000000000000, -1.500000000000], [-4.000000000000, 0.000000000000],
+        [3.000000000000, 1.500000000000], [-1.000000000000, -0.500000000000], [-5.000000000000, 1.000000000000],
+        [2.000000000000, -1.000000000000], [-2.000000000000, 0.500000000000], [5.000000000000, -1.500000000000],
+        [1.000000000000, 0.000000000000]
+    ],
+    [
+        [-0.000000000000, 2.000000000000], [1.500000000000, 10.000000000000], [-0.500000000000, -4.000000000000],
+        [1.000000000000, 4.000000000000], [-1.000000000000, -10.000000000000], [0.500000000000, -2.000000000000],
+        [-1.500000000000, 6.000000000000], [-0.000000000000, -8.000000000000], [1.500000000000, 0.000000000000],
+        [-0.500000000000, 8.000000000000], [1.000000000000, -6.000000000000], [-1.000000000000, 2.000000000000],
+        [0.500000000000, 10.000000000000], [-1.500000000000, -4.000000000000], [-0.000000000000, 4.000000000000],
+        [1.500000000000, -10.000000000000]
+    ]
+]
+list<list<vec2>> reference_spectra = [
+    [
+        [1.000000000000, -1.500000000000], [4.118255986133, -6.635335365498], [0.606601717798, 4.136038969321],
+        [-11.957836033317, 4.206123518681], [-10.000000000000, -0.500000000000], [6.710659432439, 3.377696393935],
+        [-18.949747468306, -19.863961030679], [-13.957633775391, -11.463762490244], [-1.000000000000, -1.500000000000],
+        [3.538598263359, 8.463762490245], [-20.606601717798, 16.863961030679], [11.614690282809, -6.377696393935],
+        [-14.000000000000, -2.500000000000], [-10.367513681932, -7.206123518681], [-9.050252531694, -7.136038969321],
+        [2.300779525899, 3.635335365498]
+    ],
+    [
+        [1.500000000000, 2.000000000000], [-10.211742651959, 1.734460497332], [18.415999231107, -0.353553390593],
+        [24.832603538609, 3.690114306764], [26.000000000000, 3.500000000000], [-23.503034737439, 2.447473619645],
+        [53.466251762801, 3.646446609407], [17.664246370970, -5.508180189787], [-1.500000000000, 2.000000000000],
+        [-27.131403098549, 9.508180189787], [-54.415999231107, 0.353553390593], [17.824250710884, 1.552526380355],
+        [-22.000000000000, 0.500000000000], [-25.153819512053, 0.309885693236], [-9.466251762801, 4.353553390593],
+        [13.678899379538, 2.265539502668]
+    ]
+]
+
+fn measure_fresh_setup_and_transforms() {
+    list<list<vec2>> results = []
+    for i in 0..OPERATIONS { results.push(copy_signal(&signals[0])) }
+    float setup_seconds = 0.0
+    float transform_seconds = 0.0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        float prepared = chrono::monotonic()
+        list<int> order = make_order(16)
+        list<vec2> roots = make_twiddles(16, false)
+        list<vec2> work = copy_signal(&signals[i % 2])
+        float ready = chrono::monotonic()
+        transform(&work, &order, &roots, false)
+        float finished = chrono::monotonic()
+        setup_seconds += ready - prepared
+        transform_seconds += finished - ready
+        for j in 0..16 { results[i][j] = work[j] }
+    }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..OPERATIONS {
+        if !(spectrum_error(&results[i], &reference_spectra[i % 2]) <= 0.00012) { perf_bad += 1 }
+    }
+    perf_fresh_setup_seconds.push(setup_seconds)
+    perf_fresh_transform_seconds.push(transform_seconds)
+    perf_seconds.push(elapsed)
+}
+
+fn measure_reused_setup_and_transforms() {
+    list<list<vec2>> results = []
+    for i in 0..OPERATIONS { results.push(copy_signal(&signals[0])) }
+    float setup_seconds = 0.0
+    float transform_seconds = 0.0
+    float started = chrono::monotonic()
+    float setup_started = chrono::monotonic()
+    list<int> order = make_order(16)
+    list<vec2> roots = make_twiddles(16, false)
+    list<vec2> work = copy_signal(&signals[0])
+    setup_seconds = chrono::monotonic() - setup_started
+    for i in 0..OPERATIONS {
+        float prepared = chrono::monotonic()
+        for j in 0..16 { work[j] = signals[i % 2][j] as vec2 }
+        float ready = chrono::monotonic()
+        transform(&work, &order, &roots, false)
+        float finished = chrono::monotonic()
+        setup_seconds += ready - prepared
+        transform_seconds += finished - ready
+        for j in 0..16 { results[i][j] = work[j] }
+    }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..OPERATIONS {
+        if !(spectrum_error(&results[i], &reference_spectra[i % 2]) <= 0.00012) { perf_bad += 1 }
+    }
+    perf_reused_setup_seconds.push(setup_seconds)
+    perf_reused_transform_seconds.push(transform_seconds)
+    perf_variant_2_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 2
+    for i in 0..2 {
+        int variant = (first + i) % 2
+        if variant == 0 {
+            measure_fresh_setup_and_transforms()
+        } else {
+            measure_reused_setup_and_transforms()
+        }
+    }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "11.4.3",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 11 — Numerical Benchmark Kernels",
+    "11.4 Fast Fourier Transform"
+  ],
+  "title": "FFT Setup and Workspace Reuse",
+  "purpose": "Process eight signals with either fresh or reused twiddles and workspace. Report total, setup, and transform times and check every captured spectrum.",
+  "fixture": "fixtures/11.4.3-fft_setup_and_workspace_reuse.punk",
+  "calls_per_execution": 8,
+  "primary_timing": "Fresh setup and transforms",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 100
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "fresh_setup_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "fresh_transform_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "reused_setup_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "reused_transform_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Reused setup and transforms",
+    "fresh_setup_seconds": "Fresh setup",
+    "fresh_transform_seconds": "Fresh transform",
+    "reused_setup_seconds": "Reused setup",
+    "reused_transform_seconds": "Reused transform"
+  }
+}

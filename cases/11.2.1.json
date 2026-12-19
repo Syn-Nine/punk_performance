@@ -1,0 +1,29 @@
+{
+  "id": "11.2.1",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 11 — Numerical Benchmark Kernels",
+    "11.2 Monte Carlo Sampling"
+  ],
+  "title": "Quarter-Circle Sampling With Prepared Points",
+  "purpose": "Classify 512 pre-generated integer lattice points against the quarter-circle boundary.",
+  "fixture": "fixtures/11.2.1-quarter_circle_sampling_with_prepared_points.punk",
+  "calls_per_execution": 512,
+  "primary_timing": "Classify prepared pairs",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 100
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    }
+  ],
+  "observation_labels": {
+    "pi_estimate": "Estimate of π"
+  }
+}

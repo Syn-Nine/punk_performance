@@ -1,0 +1,53 @@
+{
+  "id": "11.1.2",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 11 — Numerical Benchmark Kernels",
+    "11.1 Spectral Norm and SciMark Workloads"
+  ],
+  "title": "SciMark Kernel Mix",
+  "purpose": "Measure five small SciMark-style numerical phases and the combined runtime. Validate each kernel against its own reference.",
+  "fixture": "fixtures/11.1.2-scimark_kernel_mix.punk",
+  "calls_per_execution": 1,
+  "primary_timing": "Combined numerical kernels",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 100
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "fft_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "sor_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "mc_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "sparse_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "lu_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "fft_seconds": "FFT phase",
+    "sor_seconds": "SOR phase",
+    "mc_seconds": "Monte Carlo phase",
+    "sparse_seconds": "Sparse matrix–vector phase",
+    "lu_seconds": "LU phase"
+  }
+}

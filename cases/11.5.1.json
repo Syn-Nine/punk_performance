@@ -1,0 +1,37 @@
+{
+  "id": "11.5.1",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 11 — Numerical Benchmark Kernels",
+    "11.5 N-Body Simulation and Mandelbrot"
+  ],
+  "title": "Direct N-Body Force Accumulation",
+  "purpose": "Compute the softened acceleration field for 12 bodies with ordered or symmetric pairs, checking each component and the number of interactions.",
+  "fixture": "fixtures/11.5.1-direct_n_body_force_accumulation.punk",
+  "calls_per_execution": 1,
+  "primary_timing": "Ordered pairs",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 100
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Symmetric pairs"
+  },
+  "observation_labels": {
+    "ordered_interactions": "Ordered pairs interactions evaluated",
+    "symmetric_interactions": "Symmetric pairs interactions evaluated"
+  }
+}

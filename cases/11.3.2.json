@@ -1,0 +1,43 @@
+{
+  "id": "11.3.2",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 11 — Numerical Benchmark Kernels",
+    "11.3 Successive Over-Relaxation on Grids"
+  ],
+  "title": "Relaxation Factors and Residual Reduction",
+  "purpose": "Compare four sweeps at three relaxation factors against reference grids and discrete residuals.",
+  "fixture": "fixtures/11.3.2-relaxation_factors_and_residual_reduction.punk",
+  "calls_per_execution": 256,
+  "primary_timing": "Relaxation factor 1.5",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 100
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Relaxation factor 1.25",
+    "variant_3_seconds": "Relaxation factor 1.0"
+  },
+  "observation_labels": {
+    "residual_1": "Maximum discrete residual, ω=1.5",
+    "residual_2": "Maximum discrete residual, ω=1.25",
+    "residual_3": "Maximum discrete residual, ω=1.0"
+  }
+}

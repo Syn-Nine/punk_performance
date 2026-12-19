@@ -1,0 +1,53 @@
+game "Quarter-Circle Sampling With Prepared Points"
+
+const int OPERATIONS = 512
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_pi_estimate = []
+
+fn draw_points(int count) -> list<ivec2> {
+    random::srand(187)
+    list<ivec2> points = []
+    for i in 0..count {
+        ivec2 point = [rand(0, 1024), rand(0, 1024)]
+        points.push(point)
+    }
+    return points
+}
+
+fn inside(ivec2 point) -> bool {
+    return point.x * point.x + point.y * point.y <= 1048576
+}
+
+fn count_inside(list<ivec2>& points) -> int {
+    int hits = 0
+    for point in points {
+        if inside(point) { hits += 1 }
+    }
+    return hits
+}
+
+fn point_checksum(list<ivec2>& points) -> int {
+    int checksum = 0
+    for point in points {
+        checksum = (checksum * 31 + point.x * 1024 + point.y) % 131071
+    }
+    return checksum
+}
+
+fn measure_classify_prepared_pairs() {
+    list<ivec2> points = draw_points(OPERATIONS)
+    float started = chrono::monotonic()
+    int hits = count_inside(&points)
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 408 && point_checksum(&points) == 4823) {
+        perf_bad += 1
+    }
+    perf_pi_estimate.push(4.0 * hits / OPERATIONS)
+    perf_seconds.push(elapsed)
+}
+
+update {
+    measure_classify_prepared_pairs()
+}
