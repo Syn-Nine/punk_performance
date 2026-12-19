@@ -33,6 +33,29 @@ def command(args, timeout=60):
     return result.stdout.strip()
 
 
+def progress(message):
+    print(message, file=sys.stderr, flush=True)
+
+
+def source_metadata(path):
+    metadata = {"path": str(path), "revision": None, "modified_build_inputs": None}
+    git = ["git", "-C", str(path)]
+    try:
+        root = command([*git, "rev-parse", "--show-toplevel"], timeout=5)
+        # A source export can be stored inside an unrelated Git repository.
+        if Path(root).resolve() != path:
+            return metadata
+        metadata["revision"] = command([*git, "rev-parse", "HEAD"], timeout=5)
+        metadata["modified_build_inputs"] = bool(command([
+            *git, "status", "--porcelain", "--untracked-files=all",
+            "--", "src", "test", "examples", "project.json", "scripts/verify.py",
+        ], timeout=5))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        # Git metadata is informational. Build and sample the source either way.
+        pass
+    return metadata
+
+
 def load_case(case_id):
     path = ROOT / "cases" / f"{case_id}.json"
     case = json.loads(path.read_text(encoding="utf-8"))
@@ -60,9 +83,12 @@ def load_case(case_id):
 def measure(executables, harness, case):
     sampling = case["sampling"]
     count = sampling["executions_per_batch"]
+    batches = sampling["batches"]
     fixture = (ROOT / case["fixture"]).resolve()
     runs = [[] for _ in executables]
-    for batch in range(sampling["batches"]):
+    unit = "batch pairs" if len(executables) == 2 else "batches"
+    progress(f"Running {case['id']} {case['title']} ({batches} {unit}, {count} timed executions per batch)")
+    for batch in range(batches):
         order = range(len(executables))
         if batch % 2:
             order = reversed(order)
@@ -77,6 +103,9 @@ def measure(executables, harness, case):
                     len(seconds) != count or any(not math.isfinite(x) or x <= 0 for x in seconds)):
                 raise ValueError(f"invalid sample data for case {case['id']}, batch {batch + 1}")
             runs[index].append(seconds)
+        completed = batch + 1
+        if completed == 1 or completed % 5 == 0 or completed == batches:
+            progress(f"  {case['id']} completed {completed}/{batches} {unit}")
     return runs
 
 
@@ -178,7 +207,8 @@ def write_report(path, metadata, results):
     labels = ["Baseline", "Candidate"] if len(metadata["checkouts"]) == 2 else ["Checkout"]
     heading = "Comparison" if len(labels) == 2 else "Single checkout"
     details = "".join(
-        f'<li>{label}: <code>{escape(item["path"])}</code> · <code>{escape(item["revision"])}</code>'
+        f'<li>{label}: <code>{escape(item["path"])}</code> · '
+        f'<code>{escape(item["revision"] or "Git revision unavailable")}</code>'
         f'{" (local build inputs modified)" if item["modified_build_inputs"] else ""}</li>'
         for label, item in zip(labels, metadata["checkouts"])
     )
@@ -212,7 +242,8 @@ figcaption span {{ margin-right: .7rem; }} pre {{ white-space: pre-wrap; overflo
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("checkouts", type=Path, nargs="+", metavar="CHECKOUT")
+    parser.add_argument("checkouts", type=Path, nargs="+", metavar="PUNK_DIR",
+                        help="Punk source directory, with or without Git metadata")
     parser.add_argument("--compare", action="store_true", help="compare baseline and candidate in that order")
     parser.add_argument("--case", action="append", help="book section number, repeat to select multiple cases")
     parser.add_argument("--output", type=Path, default=Path("report.html"))
@@ -220,11 +251,12 @@ def main():
     parser.add_argument("--sdl-bindings", type=Path, help="use the same unpacked bindings for both builds")
     args = parser.parse_args()
     if len(args.checkouts) != (2 if args.compare else 1):
-        parser.error("--compare requires baseline and candidate checkouts; single mode requires one")
+        parser.error("--compare requires baseline and candidate directories; single mode requires one")
     case_ids = args.case or [path.stem for path in (ROOT / "cases").glob("*.json")]
     if not case_ids or any(not re.fullmatch(r"\d+(?:\.\d+)+", case_id) for case_id in case_ids):
         parser.error("select a numeric book section such as 5.5.1")
     try:
+        progress("Punk runtime benchmarks · " + ("comparison mode" if args.compare else "single mode"))
         checkouts = [path.resolve(strict=True) for path in args.checkouts]
         # A candidate may introduce the harness. Use that same harness for both builds.
         harness = checkouts[-1] / HARNESS
@@ -235,32 +267,26 @@ def main():
             raise ValueError(f"C3 compiler not found: {args.c3c}")
         compiler = str(Path(compiler).resolve())
         metadata = {
-            "checkouts": [
-                {
-                    "path": str(path),
-                    "revision": command(["git", "-C", str(path), "rev-parse", "HEAD"]),
-                    "modified_build_inputs": bool(command([
-                        "git", "-C", str(path), "status", "--porcelain", "--untracked-files=all",
-                        "--", "src", "test", "examples", "project.json", "scripts/verify.py",
-                    ])),
-                }
-                for path in checkouts
-            ],
+            "checkouts": [source_metadata(path) for path in checkouts],
             "compiler": command([compiler, "--version"]).splitlines()[0],
             "platform": platform.platform(),
         }
         cases = [load_case(case_id) for case_id in sorted(set(case_ids), key=lambda x: tuple(map(int, x.split("."))))]
         bindings = args.sdl_bindings.resolve() if args.sdl_bindings else checkouts[-1] / "lib/sdl3.c3l"
         with tempfile.TemporaryDirectory(prefix="punk-perf-") as staging:
-            executables = [
-                command([
-                    sys.executable, str(harness), "build", "--checkout", str(path),
+            executables = []
+            labels = ("baseline", "candidate") if args.compare else ("Punk",)
+            for index, (label, item) in enumerate(zip(labels, metadata["checkouts"])):
+                revision = item["revision"] or "Git revision unavailable"
+                progress(f"Building {label} source at {item['path']} ({revision}, headless -O2)")
+                executables.append(command([
+                    sys.executable, str(harness), "build", "--checkout", item["path"],
                     "--work", str(Path(staging) / f"build-{index}"), "--c3c", compiler,
                     "--bindings", str(bindings),
-                ], timeout=190)
-                for index, path in enumerate(checkouts)
-            ]
+                ], timeout=190))
+                progress(f"  {label} build complete")
             results = [(case, measure(executables, harness, case)) for case in cases]
+        progress(f"Writing HTML report to {args.output.resolve()}")
         write_report(args.output, metadata, results)
         print(args.output.resolve())
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
