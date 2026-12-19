@@ -1,0 +1,45 @@
+{
+  "id": "5.4.4",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.4 Scalar, String, and Container Returns"
+  ],
+  "title": "Overwriting and Retaining Native Results",
+  "purpose": "Overwrite one destination or retain every return for identical sequences of 32-element lists and 32-field objects. Measure runtime and peak additional live heap bytes in separate passes.",
+  "fixture": "fixtures/5.4.4-overwriting_and_retaining_native_results.punk",
+  "native_calls": true,
+  "calls_per_execution": 64,
+  "primary_timing": "Retain object results",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "list_overwrite_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "list_retain_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "object_overwrite_seconds",
+      "summary": "p90"
+    }
+  ],
+  "peak_live_metrics": [
+    "list_overwrite_peak_bytes",
+    "list_retain_peak_bytes",
+    "object_overwrite_peak_bytes",
+    "object_retain_peak_bytes"
+  ]
+}

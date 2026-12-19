@@ -1,0 +1,35 @@
+{
+  "id": "5.3.4",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.3 References and In-Place Mutation"
+  ],
+  "title": "First and Repeated Container Writes",
+  "purpose": "Mutate 32-element lists with live value snapshots. Compare the first write to each shared list with a subsequent write to each already-detached list. Setup and snapshot validation occur outside timing.",
+  "fixture": "fixtures/5.3.4-first_and_repeated_container_writes.punk",
+  "native_calls": true,
+  "calls_per_execution": 128,
+  "primary_timing": "First writes with live copies",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "detached_write_seconds",
+      "summary": "p90"
+    }
+  ],
+  "allocation_metrics": [
+    "first_write_allocations",
+    "detached_write_allocations"
+  ]
+}

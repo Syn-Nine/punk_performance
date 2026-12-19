@@ -1,0 +1,40 @@
+game "Repeated Reference Binding and Forwarding"
+
+const int CALLS = 512
+int perf_calls = CALLS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_forwarded_ref_seconds = []
+
+fn measure(int seed, bool rebind) -> float {
+    list<int> items = [seed, -1]
+    int& bound = &items[0]
+    float started = chrono::monotonic()
+    if rebind {
+        for i in 0..CALLS {
+            int& target = &items[0]
+            perf::increment_ref(&target)
+        }
+    } else {
+        for i in 0..CALLS {
+            perf::increment_ref(&bound)
+        }
+    }
+    float elapsed = chrono::monotonic() - started
+    if items[0] != seed + CALLS || items[1] != -1 {
+        perf_bad += 1
+    }
+    return elapsed
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 17 + tick % 251
+    if tick % 2 == 0 {
+        perf_seconds.push(measure(seed, true))
+        perf_forwarded_ref_seconds.push(measure(seed, false))
+    } else {
+        perf_forwarded_ref_seconds.push(measure(seed, false))
+        perf_seconds.push(measure(seed, true))
+    }
+}

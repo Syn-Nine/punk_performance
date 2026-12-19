@@ -1,0 +1,39 @@
+{
+  "id": "5.4.2",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.4 Scalar, String, and Container Returns"
+  ],
+  "title": "Existing and Newly Constructed String Results",
+  "purpose": "Return existing and freshly allocated copies of the same 16-byte or 512-byte string. Store every result with the same list append and verify contents outside timing.",
+  "fixture": "fixtures/5.4.2-existing_and_newly_constructed_string_results.punk",
+  "native_calls": true,
+  "calls_per_execution": 128,
+  "primary_timing": "New 512-byte string",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "existing_short_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "existing_long_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "fresh_short_seconds",
+      "summary": "p90"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "id": "5.3.2",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.3 References and In-Place Mutation"
+  ],
+  "title": "Local, List Element, and Object Field References",
+  "purpose": "Bind a local scalar, a list element, and an object field before timing the same native increment loop. Check the target and untouched neighboring fields and elements.",
+  "fixture": "fixtures/5.3.2-local_list_element_and_object_field_references.punk",
+  "native_calls": true,
+  "calls_per_execution": 512,
+  "primary_timing": "Object field reference",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "local_ref_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "list_element_ref_seconds",
+      "summary": "p90"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+game "Uniform and Mixed Runtime Types"
+
+const int TYPES = 6
+const int CALLS = 1020
+int perf_calls = CALLS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_uniform_seconds = []
+
+list<var> uniform_values = [7, 8, 9, 10, 11, 12]
+list<var> mixed_values = [7, 8.5, true, "Punk", [11], {int .value = 12}]
+
+fn expected_checksum(list<var>& source, bool mixed) -> int {
+    int total = 0
+    list<int> tags = []
+    for i in 0..TYPES {
+        int tag = perf::dynamic_tag(source[i])
+        if (mixed && tags.contains(tag)) || (!mixed && i > 0 && !tags.contains(tag)) {
+            perf_bad += 1
+        }
+        tags.push(tag)
+        total += tag
+    }
+    return math::div(CALLS, TYPES) * total
+}
+
+fn measure(list<var>& source, int expected) -> float {
+    int checksum = 0
+    float started = chrono::monotonic()
+    for i in 0..CALLS {
+        checksum += perf::dynamic_tag(source[i % TYPES])
+    }
+    float elapsed = chrono::monotonic() - started
+    if checksum != expected {
+        perf_bad += 1
+    }
+    return elapsed
+}
+
+int uniform_checksum = expected_checksum(&uniform_values, false)
+int mixed_checksum = expected_checksum(&mixed_values, true)
+
+update {
+    if chrono::ticks() % 2 == 0 {
+        perf_uniform_seconds.push(measure(&uniform_values, uniform_checksum))
+        perf_seconds.push(measure(&mixed_values, mixed_checksum))
+    } else {
+        perf_seconds.push(measure(&mixed_values, mixed_checksum))
+        perf_uniform_seconds.push(measure(&uniform_values, uniform_checksum))
+    }
+}

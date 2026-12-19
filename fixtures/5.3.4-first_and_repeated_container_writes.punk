@@ -1,0 +1,58 @@
+game "First and Repeated Container Writes"
+
+const int CALLS = 128
+const int SIZE = 32
+int perf_calls = CALLS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_detached_write_seconds = []
+list<int> perf_first_write_allocations = []
+list<int> perf_detached_write_allocations = []
+
+fn measure(int seed, bool detach, list<float>& times, list<int>& counts) {
+    list<list<int>> values = []
+    list<list<int>> snapshots = []
+    for i in 0..CALLS {
+        values.push(perf::make_list(seed + i, SIZE))
+        snapshots.push(values[i] as list<int>)
+    }
+    list<list<int>>& target = &values
+    if detach {
+        for i in 0..CALLS {
+            perf::increment_first(&target, i, 0)
+        }
+    }
+
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    for i in 0..CALLS {
+        perf::increment_first(&target, i, 1)
+    }
+    float elapsed = chrono::monotonic() - started
+    int allocations = perf::allocation_count()
+
+    for i in 0..CALLS {
+        list<int> value = values[i] as list<int>
+        list<int> snapshot = snapshots[i] as list<int>
+        int expected_tail = seed + i + SIZE - 1
+        bool correct_first = value[0] == seed + i + 1 && snapshot[0] == seed + i
+        bool correct_tail = value[SIZE - 1] == expected_tail && snapshot[SIZE - 1] == expected_tail
+        if !correct_first || !correct_tail {
+            perf_bad += 1
+        }
+    }
+    times.push(elapsed)
+    counts.push(allocations)
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 17 + tick % 251
+    if tick % 2 == 0 {
+        measure(seed, false, &perf_seconds, &perf_first_write_allocations)
+        measure(seed, true, &perf_detached_write_seconds, &perf_detached_write_allocations)
+    } else {
+        measure(seed, true, &perf_detached_write_seconds, &perf_detached_write_allocations)
+        measure(seed, false, &perf_seconds, &perf_first_write_allocations)
+    }
+}

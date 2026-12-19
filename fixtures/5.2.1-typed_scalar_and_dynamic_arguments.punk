@@ -1,0 +1,38 @@
+game "Typed Scalar and Dynamic Arguments"
+
+const int CALLS = 1024
+int perf_calls = CALLS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_typed_seconds = []
+
+fn measure(int seed, bool dynamic) -> float {
+    int checksum = 0
+    float started = chrono::monotonic()
+    if dynamic {
+        for i in 0..CALLS {
+            checksum += perf::dynamic_int(seed + i)
+        }
+    } else {
+        for i in 0..CALLS {
+            checksum += perf::scalar_one(seed + i)
+        }
+    }
+    float elapsed = chrono::monotonic() - started
+    if checksum != CALLS * seed + math::div(CALLS * (CALLS - 1), 2) {
+        perf_bad += 1
+    }
+    return elapsed
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 17 + tick % 251
+    if tick % 2 == 0 {
+        perf_typed_seconds.push(measure(seed, false))
+        perf_seconds.push(measure(seed, true))
+    } else {
+        perf_seconds.push(measure(seed, true))
+        perf_typed_seconds.push(measure(seed, false))
+    }
+}

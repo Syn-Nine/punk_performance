@@ -28,7 +28,33 @@ RATIO_SCORES = {
     "punk_native_ratio": ("punk_call_seconds", "execution_seconds", "Scripted Punk / native call runtime"),
     "alternating_single_ratio": ("execution_seconds", "single_target_seconds", "Alternating / single target runtime"),
 }
+NATIVE_CALL_TIMINGS = {
+    "typed_seconds": "Typed int argument",
+    "uniform_seconds": "Uniform runtime types",
+    "one_arg_seconds": "One scalar argument",
+    "two_args_seconds": "Two scalar arguments",
+    "four_scalar_args_seconds": "Four scalar arguments",
+    "value_assignment_seconds": "Value return and assignment",
+    "local_ref_seconds": "Local scalar reference",
+    "list_element_ref_seconds": "List element reference",
+    "forwarded_ref_seconds": "Forwarded pre-bound reference",
+    "detached_write_seconds": "Writes to detached lists",
+    "int_result_seconds": "Integer result",
+    "float_result_seconds": "Float result",
+    "existing_short_seconds": "Existing 16-byte string",
+    "existing_long_seconds": "Existing 512-byte string",
+    "fresh_short_seconds": "New 16-byte string",
+    "list_8_seconds": "8-element list result",
+    "list_32_seconds": "32-element list result",
+    "list_128_seconds": "128-element list result",
+    "object_8_seconds": "8-field object result",
+    "object_32_seconds": "32-field object result",
+    "list_overwrite_seconds": "Overwrite list result",
+    "list_retain_seconds": "Retain list results",
+    "object_overwrite_seconds": "Overwrite object result",
+}
 METRICS = {
+    **{(key, "p90"): f"p90 {label.lower()} (ms)" for key, label in NATIVE_CALL_TIMINGS.items()},
     ("ns_per_call", "mean"): "Mean time per call (ns)",
     ("execution_seconds", "p90"): "p90 execution time (ms)",
     ("c3_seconds", "p90"): "p90 direct C3 loop (ms)",
@@ -49,6 +75,7 @@ METRICS = {
     ("long_mutation_seconds", "p90"): "p90 first mutation of long strings (ms)",
 }
 EXTRA_TIMINGS = {
+    **NATIVE_CALL_TIMINGS,
     "c3_seconds": "Direct C3 loop",
     "punk_call_seconds": "Scripted Punk call loop",
     "single_target_seconds": "Single native target loop",
@@ -70,6 +97,24 @@ ALLOCATION_METRICS = {
     "large_copy_allocations": "Large value assignment",
     "small_reference_allocations": "Small reference binding",
     "large_reference_allocations": "Large reference binding",
+    "first_write_allocations": "First writes with live copies",
+    "detached_write_allocations": "Writes to detached lists",
+    "list_8_allocations": "8-element list result",
+    "list_32_allocations": "32-element list result",
+    "list_128_allocations": "128-element list result",
+    "object_8_allocations": "8-field object result",
+    "object_32_allocations": "32-field object result",
+    "object_128_allocations": "128-field object result",
+}
+PEAK_LIVE_METRICS = {
+    "list_overwrite_peak_bytes": "Overwrite list result",
+    "list_retain_peak_bytes": "Retain list results",
+    "object_overwrite_peak_bytes": "Overwrite object result",
+    "object_retain_peak_bytes": "Retain object results",
+}
+PROFILE_SERIES = {
+    "allocation_counts": ("allocation_metrics", "--allocation-series", ALLOCATION_METRICS),
+    "peak_live_bytes": ("peak_live_metrics", "--peak-live-series", PEAK_LIVE_METRICS),
 }
 
 
@@ -133,8 +178,9 @@ def load_case(case_id):
             raise ValueError(f"ratio scoring requires its ratio and both timing metrics in {path}")
     elif score_metric != "execution_seconds" or selected_ratios:
         raise ValueError(f"unsupported score metric in {path}")
-    if any(key not in ALLOCATION_METRICS for key in case.get("allocation_metrics", [])):
-        raise ValueError(f"unsupported allocation metrics in {path}")
+    for field, _, supported in PROFILE_SERIES.values():
+        if any(key not in supported for key in case.get(field, [])):
+            raise ValueError(f"unsupported {field} in {path}")
     if "drawing" in case:
         tolerance = case["drawing"]["diff_tolerance"]
         if type(tolerance) is not int or not 0 <= tolerance <= 255:
@@ -154,7 +200,6 @@ def measure(executables, harness, case, staging):
     }
     drawing = "drawing" in case
     screenshots = [None] * len(executables) if drawing else []
-    allocation_keys = case.get("allocation_metrics", [])
     sample_commands = [
         [sys.executable, str(harness), "sample", "--executable", executable,
          "--fixture", str(fixture), "--warmup", str(sampling["warmup_executions"]),
@@ -191,20 +236,27 @@ def measure(executables, harness, case, staging):
                 series.append(seconds)
             if screenshot is not None:
                 screenshots[index] = read_sdl_bmp(screenshot)
-    allocations = {key: [] for key in allocation_keys}
-    if allocation_keys:
-        progress(f"  {case['id']} profiling allocations separately")
-        profile_flags = [flag for key in allocation_keys for flag in ("--allocation-series", key)]
+    profiles = {
+        output: {key: [] for key in case.get(field, [])}
+        for output, (field, _, _) in PROFILE_SERIES.items()
+    }
+    if any(profiles.values()):
+        progress(f"  {case['id']} profiling heap usage separately")
+        profile_flags = [
+            flag for output, (_, option, _) in PROFILE_SERIES.items()
+            for key in profiles[output] for flag in (option, key)
+        ]
         for args in sample_commands:
             profile = json.loads(command(args + profile_flags))
             if profile["calls_per_execution"] != case["calls_per_execution"]:
-                raise ValueError(f"incorrect operation count for {case['id']} allocation profile")
-            for key in allocation_keys:
-                values = profile["allocation_counts"][key]
-                if len(values) != count or any(type(value) is not int or value < 0 for value in values):
-                    raise ValueError(f"invalid allocation data for {case['id']}: {key}")
-                allocations[key].append(values)
-    return runs, extra, screenshots, allocations
+                raise ValueError(f"incorrect operation count for {case['id']} heap profile")
+            for output, metrics in profiles.items():
+                for key, runs_for_key in metrics.items():
+                    values = profile[output][key]
+                    if len(values) != count or any(type(value) is not int or value < 0 for value in values):
+                        raise ValueError(f"invalid {output} data for case {case['id']}: {key}")
+                    runs_for_key.append(values)
+    return runs, extra, screenshots, profiles
 
 
 def percentile90(values):
@@ -339,7 +391,7 @@ def summary_report(results, compare):
 
 
 def case_report(case, result, labels):
-    runs, extra, screenshots, allocations = result
+    runs, extra, screenshots, profiles = result
     series = flatten_batches(runs)
     extra_series = {key: flatten_batches(values) for key, values in extra.items()}
     ratio = RATIO_SCORES.get(case.get("score_metric"))
@@ -366,6 +418,12 @@ def case_report(case, result, labels):
             if key[0] == "execution_seconds":
                 label = f"p90 {escape(title.lower())} (ms)"
         rows.append(row(label, values))
+        if case.get("per_call_timing") and (key[0] == "execution_seconds" or key[0] in extra_series):
+            timings = extra_series.get(key[0], series)
+            rows.append(row(label.removesuffix(" (ms)") + " (ns/call)", [
+                f"{percentile90(samples) * 1e9 / case['calls_per_execution']:.2f}"
+                for samples in timings
+            ]))
     rows.append(row(f"Budget ({stat} ≤ {budget * 1000:g} ms)", [
         f"{budget_status(score, budget)} ({score * 1000:.4f} ms)"
         for score in (budget_score(stat, values) for values in series)
@@ -373,14 +431,23 @@ def case_report(case, result, labels):
     rows.append(row("Executions over budget", [
         f"{sum(value > budget for value in x):,} / {len(x):,}" for x in series
     ]))
-    for key, values in allocations.items():
+    for key, values in profiles["allocation_counts"].items():
         rows.append(row(f"p90 allocator requests per operation · {ALLOCATION_METRICS[key]}", [
             f"{percentile90(samples) / case['calls_per_execution']:.2f}" for samples in values
         ]))
-    allocation_note = (
+    for key, values in profiles["peak_live_bytes"].items():
+        rows.append(row(f"p90 peak additional live bytes per execution · {PEAK_LIVE_METRICS[key]}", [
+            f"{percentile90(samples):,}" for samples in values
+        ]))
+    profile_note = (
         "<p>Allocation counts include C3 heap allocation and resize requests in one separate"
-        " instrumented batch per checkout.</p>" if allocations else ""
+        " instrumented batch per checkout.</p>" if profiles["allocation_counts"] else ""
     )
+    if profiles["peak_live_bytes"]:
+        profile_note += (
+            "<p>Peak live bytes are the maximum increase in live requested heap bytes above the value"
+            " at the start of each measured loop, sampled in a separate instrumented batch.</p>"
+        )
     change = ""
     if len(runs) == 2:
         estimate, low, high = paired_change(scoring_runs)
@@ -411,7 +478,7 @@ def case_report(case, result, labels):
         f'{counts["batches"]} processes per checkout, {counts["executions_per_batch"]} timed and '
         f'{counts["warmup_executions"]} discarded warmup executions per process.</p>'
         f'<table><thead><tr><th>Metric</th>{headers}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
-        f'{score_note}{allocation_note}{change}{charts}{frames}'
+        f'{score_note}{profile_note}{change}{charts}{frames}'
         f'<p><a class="back-to-top" href="#top">Back to top</a></p></section>'
     )
 
@@ -438,9 +505,12 @@ def write_report(path, metadata, results):
                 "manifest": case,
                 "samples": dict(zip(labels, runs)),
                 "additional_samples": {key: dict(zip(labels, values)) for key, values in extra.items()},
-                "allocation_counts": {key: dict(zip(labels, values)) for key, values in allocations.items()},
+                **{
+                    output: {key: dict(zip(labels, values)) for key, values in metrics.items()}
+                    for output, metrics in profiles.items() if metrics or output == "allocation_counts"
+                },
             }
-            for case, (runs, extra, _, allocations) in results
+            for case, (runs, extra, _, profiles) in results
         ],
     }, separators=(",", ":"))
     page = f'''<!doctype html>
@@ -508,8 +578,9 @@ def main():
         compiler = str(Path(compiler).resolve())
         cases = [load_case(case_id) for case_id in sorted(set(case_ids), key=lambda x: tuple(map(int, x.split("."))))]
         drawing = any("drawing" in case for case in cases)
-        allocations = any(case.get("allocation_metrics") for case in cases)
+        allocations = any(case.get(field) for case in cases for field, _, _ in PROFILE_SERIES.values())
         native_baseline = any(case.get("score_metric") in RATIO_SCORES for case in cases)
+        native_calls = any(case.get("native_calls") for case in cases)
         metadata = {
             "checkouts": [source_metadata(path) for path in checkouts],
             "compiler": command([compiler, "--version"]).splitlines()[0],
@@ -534,6 +605,8 @@ def main():
                     build_args.append("--allocations")
                 if native_baseline:
                     build_args.append("--native-baseline")
+                if native_calls:
+                    build_args.append("--native-calls")
                 executables.append(command(build_args, timeout=190))
                 progress(f"  {label} build complete")
             results = [(case, measure(executables, harness, case, Path(staging))) for case in cases]

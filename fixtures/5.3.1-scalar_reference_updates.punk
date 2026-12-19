@@ -1,0 +1,39 @@
+game "Scalar Reference Updates"
+
+const int CALLS = 512
+int perf_calls = CALLS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_value_assignment_seconds = []
+
+fn measure(int seed, bool by_reference) -> float {
+    int target = seed
+    int& bound = &target
+    float started = chrono::monotonic()
+    if by_reference {
+        for i in 0..CALLS {
+            perf::increment_ref(&bound)
+        }
+    } else {
+        for i in 0..CALLS {
+            target = perf::increment_value(target)
+        }
+    }
+    float elapsed = chrono::monotonic() - started
+    if target != seed + CALLS {
+        perf_bad += 1
+    }
+    return elapsed
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 17 + tick % 251
+    if tick % 2 == 0 {
+        perf_seconds.push(measure(seed, true))
+        perf_value_assignment_seconds.push(measure(seed, false))
+    } else {
+        perf_value_assignment_seconds.push(measure(seed, false))
+        perf_seconds.push(measure(seed, true))
+    }
+}

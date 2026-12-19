@@ -1,0 +1,31 @@
+{
+  "id": "5.3.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.3 References and In-Place Mutation"
+  ],
+  "title": "Scalar Reference Updates",
+  "purpose": "Increment the same local int through a pre-bound native reference and through a native value return followed by a Punk assignment. Check both final values.",
+  "fixture": "fixtures/5.3.1-scalar_reference_updates.punk",
+  "native_calls": true,
+  "calls_per_execution": 512,
+  "primary_timing": "Native scalar reference update",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "value_assignment_seconds",
+      "summary": "p90"
+    }
+  ]
+}

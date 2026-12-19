@@ -1,0 +1,31 @@
+{
+  "id": "5.2.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.2 Typed and Dynamic Arguments"
+  ],
+  "title": "Typed Scalar and Dynamic Arguments",
+  "purpose": "Pass the same integer values through typed int and dynamic var signatures using the same C3 body and checked checksum.",
+  "fixture": "fixtures/5.2.1-typed_scalar_and_dynamic_arguments.punk",
+  "native_calls": true,
+  "calls_per_execution": 1024,
+  "primary_timing": "Dynamic var argument",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "typed_seconds",
+      "summary": "p90"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "5.4.3",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.4 Scalar, String, and Container Returns"
+  ],
+  "title": "List and Object Result Sizes",
+  "purpose": "Return native lists and objects at sizes 8, 32, and 128. Consume the first two elements or fields per return, and validate the final shape outside timing. Record heap allocation and resize requests separately.",
+  "fixture": "fixtures/5.4.3-list_and_object_result_sizes.punk",
+  "native_calls": true,
+  "calls_per_execution": 64,
+  "primary_timing": "128-field object result",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "list_8_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "list_32_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "list_128_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "object_8_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "object_32_seconds",
+      "summary": "p90"
+    }
+  ],
+  "allocation_metrics": [
+    "list_8_allocations",
+    "list_32_allocations",
+    "list_128_allocations",
+    "object_8_allocations",
+    "object_32_allocations",
+    "object_128_allocations"
+  ]
+}

@@ -1,0 +1,44 @@
+game "Local, List Element, and Object Field References"
+
+const int CALLS = 512
+int perf_calls = CALLS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_local_ref_seconds = []
+list<float> perf_list_element_ref_seconds = []
+
+fn measure(int& target, int expected) -> float {
+    float started = chrono::monotonic()
+    for i in 0..CALLS {
+        perf::increment_ref(&target)
+    }
+    float elapsed = chrono::monotonic() - started
+    if target != expected {
+        perf_bad += 1
+    }
+    return elapsed
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 17 + tick % 251
+    int scalar = seed
+    list<int> items = [seed, -1]
+    obj record = {int .value = seed, int .guard = -1}
+    for i in 0..3 {
+        int variant = (tick + i) % 3
+        if variant == 0 {
+            perf_local_ref_seconds.push(measure(&scalar, seed + CALLS))
+        } else if variant == 1 {
+            perf_list_element_ref_seconds.push(measure(&items[0], seed + CALLS))
+        } else {
+            perf_seconds.push(measure(&record.value, seed + CALLS))
+        }
+    }
+    if scalar != seed + CALLS || items[0] != seed + CALLS || record.value != seed + CALLS {
+        perf_bad += 1
+    }
+    if items[1] != -1 || record.guard != -1 {
+        perf_bad += 1
+    }
+}

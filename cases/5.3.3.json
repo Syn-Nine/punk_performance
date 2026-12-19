@@ -1,0 +1,31 @@
+{
+  "id": "5.3.3",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.3 References and In-Place Mutation"
+  ],
+  "title": "Repeated Reference Binding and Forwarding",
+  "purpose": "Compare binding the same list element before each native call with forwarding its pre-bound reference for every call.",
+  "fixture": "fixtures/5.3.3-repeated_reference_binding_and_forwarding.punk",
+  "native_calls": true,
+  "calls_per_execution": 512,
+  "primary_timing": "Bind reference per call",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "forwarded_ref_seconds",
+      "summary": "p90"
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+game "Overwriting and Retaining Native Results"
+
+const int CALLS = 64
+const int SIZE = 32
+int perf_calls = CALLS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_list_overwrite_seconds = []
+list<float> perf_list_retain_seconds = []
+list<float> perf_object_overwrite_seconds = []
+list<int> perf_list_overwrite_peak_bytes = []
+list<int> perf_list_retain_peak_bytes = []
+list<int> perf_object_overwrite_peak_bytes = []
+list<int> perf_object_retain_peak_bytes = []
+
+fn valid_list(list<int>& result, int seed) -> bool {
+    return len(result) == SIZE && result[0] == seed && result[SIZE - 1] == seed + SIZE - 1
+}
+
+fn valid_object(obj& result, int seed) -> bool {
+    return len(obj::keys(result)) == SIZE && result[0] == seed && result[SIZE - 1] == seed + SIZE - 1
+}
+
+fn measure_list(int seed, bool retain, list<float>& times, list<int>& peaks) {
+    list<int> last = []
+    list<list<int>> retained = []
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    if retain {
+        for i in 0..CALLS {
+            retained.push(perf::make_list(seed + i, SIZE))
+        }
+    } else {
+        for i in 0..CALLS {
+            last = perf::make_list(seed + i, SIZE)
+        }
+    }
+    float elapsed = chrono::monotonic() - started
+    int peak = perf::peak_live_bytes()
+
+    if retain {
+        if len(retained) != CALLS {
+            perf_bad += 1
+        }
+        for i in 0..len(retained) {
+            if !valid_list(&retained[i], seed + i) {
+                perf_bad += 1
+            }
+        }
+    } else if !valid_list(&last, seed + CALLS - 1) {
+        perf_bad += 1
+    }
+    times.push(elapsed)
+    peaks.push(peak)
+}
+
+fn measure_object(int seed, bool retain, list<float>& times, list<int>& peaks) {
+    obj last = {}
+    list<obj> retained = []
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    if retain {
+        for i in 0..CALLS {
+            retained.push(perf::make_object(seed + i, SIZE))
+        }
+    } else {
+        for i in 0..CALLS {
+            last = perf::make_object(seed + i, SIZE)
+        }
+    }
+    float elapsed = chrono::monotonic() - started
+    int peak = perf::peak_live_bytes()
+
+    if retain {
+        if len(retained) != CALLS {
+            perf_bad += 1
+        }
+        for i in 0..len(retained) {
+            if !valid_object(&retained[i], seed + i) {
+                perf_bad += 1
+            }
+        }
+    } else if !valid_object(&last, seed + CALLS - 1) {
+        perf_bad += 1
+    }
+    times.push(elapsed)
+    peaks.push(peak)
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 17 + tick % 251
+    for i in 0..4 {
+        int variant = (tick + i) % 4
+        if variant == 0 {
+            measure_list(seed, false, &perf_list_overwrite_seconds, &perf_list_overwrite_peak_bytes)
+        } else if variant == 1 {
+            measure_list(seed, true, &perf_list_retain_seconds, &perf_list_retain_peak_bytes)
+        } else if variant == 2 {
+            measure_object(seed, false, &perf_object_overwrite_seconds, &perf_object_overwrite_peak_bytes)
+        } else {
+            measure_object(seed, true, &perf_seconds, &perf_object_retain_peak_bytes)
+        }
+    }
+}

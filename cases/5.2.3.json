@@ -1,0 +1,40 @@
+{
+  "id": "5.2.3",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.2 Typed and Dynamic Arguments"
+  ],
+  "title": "Argument Count and Mixed Signatures",
+  "purpose": "Compare one, two, and four scalar arguments, then four arguments with scalar, string, and list values. Each binding uses the same C3 body, which returns the first argument. All variants use the same number of calls.",
+  "fixture": "fixtures/5.2.3-argument_count_and_mixed_signatures.punk",
+  "native_calls": true,
+  "calls_per_execution": 1024,
+  "primary_timing": "Four mixed arguments",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "one_arg_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "two_args_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "four_scalar_args_seconds",
+      "summary": "p90"
+    }
+  ],
+  "per_call_timing": true
+}

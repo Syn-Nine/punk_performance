@@ -1,0 +1,78 @@
+game "List and Object Result Sizes"
+
+const int CALLS = 64
+int perf_calls = CALLS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_list_8_seconds = []
+list<float> perf_list_32_seconds = []
+list<float> perf_list_128_seconds = []
+list<float> perf_object_8_seconds = []
+list<float> perf_object_32_seconds = []
+list<int> perf_list_8_allocations = []
+list<int> perf_list_32_allocations = []
+list<int> perf_list_128_allocations = []
+list<int> perf_object_8_allocations = []
+list<int> perf_object_32_allocations = []
+list<int> perf_object_128_allocations = []
+
+fn measure_list(int seed, int size, list<float>& times, list<int>& counts) {
+    int checksum = 0
+    list<int> result = []
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    for i in 0..CALLS {
+        result = perf::make_list(seed + i, size)
+        checksum += (result[0] as int) + (result[1] as int)
+    }
+    float elapsed = chrono::monotonic() - started
+    int allocations = perf::allocation_count()
+
+    bool correct_shape = len(result) == size && result[size - 1] == seed + CALLS + size - 2
+    if !correct_shape || checksum != CALLS * (2 * seed + CALLS) {
+        perf_bad += 1
+    }
+    times.push(elapsed)
+    counts.push(allocations)
+}
+
+fn measure_object(int seed, int size, list<float>& times, list<int>& counts) {
+    int checksum = 0
+    obj result = {}
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    for i in 0..CALLS {
+        result = perf::make_object(seed + i, size)
+        checksum += (result[0] as int) + (result[1] as int)
+    }
+    float elapsed = chrono::monotonic() - started
+    int allocations = perf::allocation_count()
+
+    bool correct_shape = len(obj::keys(result)) == size && result[size - 1] == seed + CALLS + size - 2
+    if !correct_shape || checksum != CALLS * (2 * seed + CALLS) {
+        perf_bad += 1
+    }
+    times.push(elapsed)
+    counts.push(allocations)
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 17 + tick % 251
+    for i in 0..6 {
+        int variant = (tick + i) % 6
+        if variant == 0 {
+            measure_list(seed, 8, &perf_list_8_seconds, &perf_list_8_allocations)
+        } else if variant == 1 {
+            measure_list(seed, 32, &perf_list_32_seconds, &perf_list_32_allocations)
+        } else if variant == 2 {
+            measure_list(seed, 128, &perf_list_128_seconds, &perf_list_128_allocations)
+        } else if variant == 3 {
+            measure_object(seed, 8, &perf_object_8_seconds, &perf_object_8_allocations)
+        } else if variant == 4 {
+            measure_object(seed, 32, &perf_object_32_seconds, &perf_object_32_allocations)
+        } else {
+            measure_object(seed, 128, &perf_seconds, &perf_object_128_allocations)
+        }
+    }
+}

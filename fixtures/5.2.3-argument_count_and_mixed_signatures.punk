@@ -1,0 +1,59 @@
+game "Argument Count and Mixed Signatures"
+
+const int CALLS = 1024
+int perf_calls = CALLS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_one_arg_seconds = []
+list<float> perf_two_args_seconds = []
+list<float> perf_four_scalar_args_seconds = []
+
+fn measure(int seed, int variant) -> float {
+    int checksum = 0
+    int second = seed + 1
+    int third = seed + 2
+    int fourth = seed + 3
+    string label = "Punk"
+    list<int> values = [fourth]
+    float started = chrono::monotonic()
+    if variant == 0 {
+        for i in 0..CALLS {
+            checksum += perf::scalar_one(seed + i)
+        }
+    } else if variant == 1 {
+        for i in 0..CALLS {
+            checksum += perf::scalar_two(seed + i, second)
+        }
+    } else if variant == 2 {
+        for i in 0..CALLS {
+            checksum += perf::scalar_four(seed + i, second, third, fourth)
+        }
+    } else {
+        for i in 0..CALLS {
+            checksum += perf::mixed_four(seed + i, second, label, values)
+        }
+    }
+    float elapsed = chrono::monotonic() - started
+    if checksum != CALLS * seed + math::div(CALLS * (CALLS - 1), 2) {
+        perf_bad += 1
+    }
+    return elapsed
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 17 + tick % 251
+    for i in 0..4 {
+        int variant = (tick + i) % 4
+        float elapsed = measure(seed, variant)
+        if variant == 0 {
+            perf_one_arg_seconds.push(elapsed)
+        } else if variant == 1 {
+            perf_two_args_seconds.push(elapsed)
+        } else if variant == 2 {
+            perf_four_scalar_args_seconds.push(elapsed)
+        } else {
+            perf_seconds.push(elapsed)
+        }
+    }
+}

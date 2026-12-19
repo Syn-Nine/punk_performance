@@ -1,0 +1,64 @@
+game "Scalar Result Transfer"
+
+const int CALLS = 1024
+int perf_calls = CALLS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_int_result_seconds = []
+list<float> perf_float_result_seconds = []
+
+fn measure_int(int seed) -> float {
+    int sum = 0
+    float started = chrono::monotonic()
+    for i in 0..CALLS {
+        sum += perf::result_int(seed + i)
+    }
+    float elapsed = chrono::monotonic() - started
+    if sum != CALLS * (seed + 1) + math::div(CALLS * (CALLS - 1), 2) {
+        perf_bad += 1
+    }
+    return elapsed
+}
+
+fn measure_float(int seed) -> float {
+    float sum = 0.0
+    float started = chrono::monotonic()
+    for i in 0..CALLS {
+        sum += perf::result_float(seed + i)
+    }
+    float elapsed = chrono::monotonic() - started
+    if sum != (CALLS as float) * ((seed as float) + 0.5) + (math::div(CALLS * (CALLS - 1), 2) as float) {
+        perf_bad += 1
+    }
+    return elapsed
+}
+
+fn measure_bool(int seed) -> float {
+    int sum = 0
+    float started = chrono::monotonic()
+    for i in 0..CALLS {
+        if perf::result_bool(seed + i) {
+            sum += 1
+        }
+    }
+    float elapsed = chrono::monotonic() - started
+    if sum != math::div(CALLS, 2) {
+        perf_bad += 1
+    }
+    return elapsed
+}
+
+update {
+    int tick = chrono::ticks()
+    int seed = 17 + tick % 251
+    for i in 0..3 {
+        int variant = (tick + i) % 3
+        if variant == 0 {
+            perf_int_result_seconds.push(measure_int(seed))
+        } else if variant == 1 {
+            perf_float_result_seconds.push(measure_float(seed))
+        } else {
+            perf_seconds.push(measure_bool(seed))
+        }
+    }
+}
