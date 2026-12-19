@@ -1,0 +1,65 @@
+game "Vector Normalization"
+
+const int OPERATIONS = 510
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+
+fn normalized(vec3 point) -> vec3 {
+    float length_square = dot(point, point)
+    if length_square == 0.0 { return point }
+    return point * (1.0 / math::sqrt(length_square))
+}
+
+fn measure_mixed_magnitudes() {
+    list<vec3> points = [[3, 4, 0], [0.001, 0.002, 0.003], [1000, -500, 500], [0, 1, 0], [0, 0, 0]]
+    list<vec3> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { results.push(normalized(points[i % 5])) }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..OPERATIONS {
+        vec3 source = points[i % 5]
+        vec3 result = results[i]
+        if dot(source, source) == 0.0 {
+            if result != source { perf_bad += 1 }
+        } else {
+            vec3 perpendicular = cross(source, result)
+            if math::abs(dot(result, result) - 1.0) > 0.00001 { perf_bad += 1 }
+            if dot(source, result) <= 0.0 || dot(perpendicular, perpendicular) > 0.000001 * dot(source, source) { perf_bad += 1 }
+        }
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_unit_scale_inputs() {
+    list<vec3> points = [[1, 0, 0], [0, 1, 0], [1, 1, 1], [-1, 2, 0], [0, 0, 0]]
+    list<vec3> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { results.push(normalized(points[i % 5])) }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..OPERATIONS {
+        vec3 source = points[i % 5]
+        vec3 result = results[i]
+        if dot(source, source) == 0.0 {
+            if result != source { perf_bad += 1 }
+        } else {
+            vec3 perpendicular = cross(source, result)
+            if math::abs(dot(result, result) - 1.0) > 0.00001 { perf_bad += 1 }
+            if dot(source, result) <= 0.0 || dot(perpendicular, perpendicular) > 0.000001 * dot(source, source) { perf_bad += 1 }
+        }
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 2
+    for i in 0..2 {
+        int variant = (first + i) % 2
+        if variant == 0 {
+            measure_mixed_magnitudes()
+        } else {
+            measure_unit_scale_inputs()
+        }
+    }
+}

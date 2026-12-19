@@ -1,0 +1,53 @@
+game "Integer and Float Formatting"
+
+const int OPERATIONS = 256
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<int> perf_variant_1_allocations = []
+list<int> perf_variant_2_allocations = []
+
+fn measure_float_formatting() {
+    list<float> values = [2.5, -0.25, 12.75, 0.0]
+    list<string> expected = ["2.50", "-0.25", "12.75", "0.00"]
+    list<string> results = []
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { results.push(str::format_float(values[i % 4], 2)) }
+    float elapsed = chrono::monotonic() - started
+    int requests = perf::allocation_count()
+    for i in 0..OPERATIONS {
+        if results[i] != expected[i % 4] { perf_bad += 1 }
+    }
+    perf_seconds.push(elapsed)
+    perf_variant_1_allocations.push(requests)
+}
+
+fn measure_int_formatting() {
+    list<int> values = [7, -12, 60, 0]
+    list<string> expected = ["0007", "-012", "0060", "0000"]
+    list<string> results = []
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { results.push(str::format_int(values[i % 4], 4)) }
+    float elapsed = chrono::monotonic() - started
+    int requests = perf::allocation_count()
+    for i in 0..OPERATIONS {
+        if results[i] != expected[i % 4] { perf_bad += 1 }
+    }
+    perf_variant_2_seconds.push(elapsed)
+    perf_variant_2_allocations.push(requests)
+}
+
+update {
+    int first = chrono::ticks() % 2
+    for i in 0..2 {
+        int variant = (first + i) % 2
+        if variant == 0 {
+            measure_float_formatting()
+        } else {
+            measure_int_formatting()
+        }
+    }
+}

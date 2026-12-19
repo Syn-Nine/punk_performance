@@ -1,0 +1,169 @@
+game "Numeric Conversion Success and Failure"
+
+const int OPERATIONS = 256
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_variant_4_seconds = []
+list<float> perf_variant_5_seconds = []
+list<float> perf_variant_6_seconds = []
+
+fn measure_valid_int_inputs() {
+    list<string> inputs = ["7", "-42", "123456", "0"]
+    list<int> expected = [7, -42, 123456, 0]
+    list<int> results = []
+    int value = 73
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        value = 73
+        bool success = str::try_as_int(inputs[i % 4], &value)
+        if success { hits += 1 }
+        results.push(value)
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == OPERATIONS) {
+        perf_bad += 1
+    }
+                for i in 0..OPERATIONS {
+                    if results[i] != expected[i % 4] { perf_bad += 1 }
+                }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_malformed_int_inputs() {
+    list<string> inputs = ["8pts", "-", "1.2", " "]
+    list<int> expected = [73, 73, 73, 73]
+    list<int> results = []
+    int value = 73
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        value = 73
+        bool success = str::try_as_int(inputs[i % 4], &value)
+        if success { hits += 1 }
+        results.push(value)
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 0) {
+        perf_bad += 1
+    }
+                for i in 0..OPERATIONS {
+                    if results[i] != expected[i % 4] { perf_bad += 1 }
+                }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_out_of_range_int_inputs() {
+    list<string> inputs = ["2147483648", "-2147483649", "88888888888", "-12345678900"]
+    list<int> expected = [73, 73, 73, 73]
+    list<int> results = []
+    int value = 73
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        value = 73
+        bool success = str::try_as_int(inputs[i % 4], &value)
+        if success { hits += 1 }
+        results.push(value)
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 0) {
+        perf_bad += 1
+    }
+                for i in 0..OPERATIONS {
+                    if results[i] != expected[i % 4] { perf_bad += 1 }
+                }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+fn measure_valid_float_inputs() {
+    list<string> inputs = ["7.0", "-42.25", ".5", "0"]
+    list<float> expected = [7.0, -42.25, 0.5, 0.0]
+    list<float> results = []
+    float value = 73
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        value = 73
+        bool success = str::try_as_float(inputs[i % 4], &value)
+        if success { hits += 1 }
+        results.push(value)
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == OPERATIONS) {
+        perf_bad += 1
+    }
+                for i in 0..OPERATIONS {
+                    if results[i] != expected[i % 4] { perf_bad += 1 }
+                }
+    perf_variant_4_seconds.push(elapsed)
+}
+
+fn measure_malformed_float_inputs() {
+    list<string> inputs = [".e2", "-", "1.2.3", " "]
+    list<float> expected = [73.0, 73.0, 73.0, 73.0]
+    list<float> results = []
+    float value = 73
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        value = 73
+        bool success = str::try_as_float(inputs[i % 4], &value)
+        if success { hits += 1 }
+        results.push(value)
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 0) {
+        perf_bad += 1
+    }
+                for i in 0..OPERATIONS {
+                    if results[i] != expected[i % 4] { perf_bad += 1 }
+                }
+    perf_variant_5_seconds.push(elapsed)
+}
+
+fn measure_out_of_range_float_inputs() {
+    list<string> inputs = ["1e100", "-1e100", "7e-46", "-7e-46"]
+    list<float> expected = [73.0, 73.0, 73.0, 73.0]
+    list<float> results = []
+    float value = 73
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        value = 73
+        bool success = str::try_as_float(inputs[i % 4], &value)
+        if success { hits += 1 }
+        results.push(value)
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 0) {
+        perf_bad += 1
+    }
+                for i in 0..OPERATIONS {
+                    if results[i] != expected[i % 4] { perf_bad += 1 }
+                }
+    perf_variant_6_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 6
+    for i in 0..6 {
+        int variant = (first + i) % 6
+        if variant == 0 {
+            measure_valid_int_inputs()
+        } else if variant == 1 {
+            measure_malformed_int_inputs()
+        } else if variant == 2 {
+            measure_out_of_range_int_inputs()
+        } else if variant == 3 {
+            measure_valid_float_inputs()
+        } else if variant == 4 {
+            measure_malformed_float_inputs()
+        } else {
+            measure_out_of_range_float_inputs()
+        }
+    }
+}

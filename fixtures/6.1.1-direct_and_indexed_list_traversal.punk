@@ -1,0 +1,87 @@
+game "Direct and Indexed List Traversal"
+
+const int OPERATIONS = 256
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_variant_4_seconds = []
+
+fn make_list(int size) -> list<int> {
+    list<int> values = []
+    for i in 0..size { values.push(i) }
+    return values
+}
+
+fn measure_indexed_256_items() {
+    list<int> values = make_list(256)
+    int total = 0
+    float started = chrono::monotonic()
+    for pass in 0..1 {
+        for i in 0..256 { total += values[i] }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 32640) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_direct_256_items() {
+    list<int> values = make_list(256)
+    int total = 0
+    float started = chrono::monotonic()
+    for pass in 0..1 {
+        for value in values { total += value }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 32640) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_indexed_32_items() {
+    list<int> values = make_list(32)
+    int total = 0
+    float started = chrono::monotonic()
+    for pass in 0..8 {
+        for i in 0..32 { total += values[i] }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 3968) {
+        perf_bad += 1
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+fn measure_direct_32_items() {
+    list<int> values = make_list(32)
+    int total = 0
+    float started = chrono::monotonic()
+    for pass in 0..8 {
+        for value in values { total += value }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 3968) {
+        perf_bad += 1
+    }
+    perf_variant_4_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 4
+    for i in 0..4 {
+        int variant = (first + i) % 4
+        if variant == 0 {
+            measure_indexed_256_items()
+        } else if variant == 1 {
+            measure_direct_256_items()
+        } else if variant == 2 {
+            measure_indexed_32_items()
+        } else {
+            measure_direct_32_items()
+        }
+    }
+}

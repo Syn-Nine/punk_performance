@@ -1,0 +1,157 @@
+game "Object Field Reads and Membership"
+
+const int OPERATIONS = 256
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_variant_4_seconds = []
+list<float> perf_variant_5_seconds = []
+list<float> perf_variant_6_seconds = []
+list<float> perf_variant_7_seconds = []
+list<float> perf_variant_8_seconds = []
+
+string key_to_read = "target"
+
+fn make_record(int size) -> obj {
+    obj record = {int .target = 17}
+    for i in 1..size { record.insert(i, i) }
+    return record
+}
+
+fn measure_named_read_64_fields() {
+    obj record = make_record(64)
+    string key = key_to_read
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { total += record.target as int }
+    float elapsed = chrono::monotonic() - started
+    if !(total == OPERATIONS * 17) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_runtime_key_64_fields() {
+    obj record = make_record(64)
+    string key = key_to_read
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { total += record[key] as int }
+    float elapsed = chrono::monotonic() - started
+    if !(total == OPERATIONS * 17) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_membership_hit_64_fields() {
+    obj record = make_record(64)
+    string key = key_to_read
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        if obj::contains(record, key) { total += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == OPERATIONS * 1) {
+        perf_bad += 1
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+fn measure_membership_miss_64_fields() {
+    obj record = make_record(64)
+    string key = key_to_read
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        if obj::contains(record, "missing") { total += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == OPERATIONS * 0) {
+        perf_bad += 1
+    }
+    perf_variant_4_seconds.push(elapsed)
+}
+
+fn measure_named_read_8_fields() {
+    obj record = make_record(8)
+    string key = key_to_read
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { total += record.target as int }
+    float elapsed = chrono::monotonic() - started
+    if !(total == OPERATIONS * 17) {
+        perf_bad += 1
+    }
+    perf_variant_5_seconds.push(elapsed)
+}
+
+fn measure_runtime_key_8_fields() {
+    obj record = make_record(8)
+    string key = key_to_read
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { total += record[key] as int }
+    float elapsed = chrono::monotonic() - started
+    if !(total == OPERATIONS * 17) {
+        perf_bad += 1
+    }
+    perf_variant_6_seconds.push(elapsed)
+}
+
+fn measure_membership_hit_8_fields() {
+    obj record = make_record(8)
+    string key = key_to_read
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        if obj::contains(record, key) { total += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == OPERATIONS * 1) {
+        perf_bad += 1
+    }
+    perf_variant_7_seconds.push(elapsed)
+}
+
+fn measure_membership_miss_8_fields() {
+    obj record = make_record(8)
+    string key = key_to_read
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        if obj::contains(record, "missing") { total += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == OPERATIONS * 0) {
+        perf_bad += 1
+    }
+    perf_variant_8_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 8
+    for i in 0..8 {
+        int variant = (first + i) % 8
+        if variant == 0 {
+            measure_named_read_64_fields()
+        } else if variant == 1 {
+            measure_runtime_key_64_fields()
+        } else if variant == 2 {
+            measure_membership_hit_64_fields()
+        } else if variant == 3 {
+            measure_membership_miss_64_fields()
+        } else if variant == 4 {
+            measure_named_read_8_fields()
+        } else if variant == 5 {
+            measure_runtime_key_8_fields()
+        } else if variant == 6 {
+            measure_membership_hit_8_fields()
+        } else {
+            measure_membership_miss_8_fields()
+        }
+    }
+}

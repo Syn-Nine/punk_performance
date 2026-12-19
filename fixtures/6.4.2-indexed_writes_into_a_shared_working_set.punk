@@ -1,0 +1,93 @@
+game "Indexed Writes Into a Shared Working Set"
+
+const int OPERATIONS = 128
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_variant_4_seconds = []
+
+fn measure_shuffled_512_destinations() {
+    list<int> dest = []
+    list<int> order = []
+    for i in 0..512 { dest.push(0) }
+    for i in 0..OPERATIONS { order.push(i) }
+    random::srand(813)
+    random::shuffle(&order)
+    float started = chrono::monotonic()
+    for index in order { dest[index] = index * 3 + 1 }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..512 {
+        int expected = 0
+        if i < OPERATIONS { expected = i * 3 + 1 }
+        if dest[i] != expected { perf_bad += 1 }
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_sequential_512_destinations() {
+    list<int> dest = []
+    list<int> order = []
+    for i in 0..512 { dest.push(0) }
+    for i in 0..OPERATIONS { order.push(i) }
+    float started = chrono::monotonic()
+    for index in order { dest[index] = index * 3 + 1 }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..512 {
+        int expected = 0
+        if i < OPERATIONS { expected = i * 3 + 1 }
+        if dest[i] != expected { perf_bad += 1 }
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_shuffled_128_destinations() {
+    list<int> dest = []
+    list<int> order = []
+    for i in 0..128 { dest.push(0) }
+    for i in 0..OPERATIONS { order.push(i) }
+    random::srand(813)
+    random::shuffle(&order)
+    float started = chrono::monotonic()
+    for index in order { dest[index] = index * 3 + 1 }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..128 {
+        int expected = 0
+        if i < OPERATIONS { expected = i * 3 + 1 }
+        if dest[i] != expected { perf_bad += 1 }
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+fn measure_sequential_128_destinations() {
+    list<int> dest = []
+    list<int> order = []
+    for i in 0..128 { dest.push(0) }
+    for i in 0..OPERATIONS { order.push(i) }
+    float started = chrono::monotonic()
+    for index in order { dest[index] = index * 3 + 1 }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..128 {
+        int expected = 0
+        if i < OPERATIONS { expected = i * 3 + 1 }
+        if dest[i] != expected { perf_bad += 1 }
+    }
+    perf_variant_4_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 4
+    for i in 0..4 {
+        int variant = (first + i) % 4
+        if variant == 0 {
+            measure_shuffled_512_destinations()
+        } else if variant == 1 {
+            measure_sequential_512_destinations()
+        } else if variant == 2 {
+            measure_shuffled_128_destinations()
+        } else {
+            measure_sequential_128_destinations()
+        }
+    }
+}

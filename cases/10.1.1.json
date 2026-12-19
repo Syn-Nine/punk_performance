@@ -1,0 +1,33 @@
+{
+  "id": "10.1.1",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 10 — Matrices and Transforms",
+    "10.1 Affine and 4×4 Transforms"
+  ],
+  "title": "2D Affine Point Transforms",
+  "purpose": "Apply the same 2D affine transform with a homogeneous matrix and a linear matrix plus translation.",
+  "fixture": "fixtures/10.1.1-2d_affine_point_transforms.punk",
+  "calls_per_execution": 256,
+  "primary_timing": "Homogeneous matrix",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Linear matrix and offset"
+  }
+}

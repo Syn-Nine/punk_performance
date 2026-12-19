@@ -1,0 +1,67 @@
+game "Permutation Sorting With Parallel Fields"
+
+const int OPERATIONS = 1
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+
+fn values(bool key_list) -> list<int> {
+    list<int> items = []
+    for i in 0..128 {
+        if key_list { items.push((i * 37) % 23) } else { items.push(i * 13) }
+    }
+    return items
+}
+list<int> keys = values(true)
+list<int> fields = values(false)
+
+fn validate(list<int> order) {
+    if len(order) != 128 { perf_bad += 1 }
+    list<bool> seen = []
+    for i in 0..128 { seen.push(false) }
+    int previous = -1
+    for index in order {
+        if index < 0 || index >= len(keys) { perf_bad += 1 }
+        if seen[index] || keys[index] < previous { perf_bad += 1 }
+        previous = keys[index]
+        seen[index] = true
+    }
+}
+
+fn measure_generate_permutation() {
+    float started = chrono::monotonic()
+    list<int> order = list::permsort(keys)
+    float elapsed = chrono::monotonic() - started
+    validate(order)
+    perf_seconds.push(elapsed)
+}
+
+fn measure_apply_permutation() {
+    list<int> order = list::permsort(keys)
+    list<int> sorted_keys = []
+    list<int> sorted_fields = []
+    float started = chrono::monotonic()
+    for i in 0..128 {
+        sorted_keys.push(keys[order[i]])
+        sorted_fields.push(fields[order[i]])
+    }
+    float elapsed = chrono::monotonic() - started
+    validate(order)
+    for i in 0..128 {
+        if sorted_keys[i] != keys[order[i]] || sorted_fields[i] != fields[order[i]] { perf_bad += 1 }
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 2
+    for i in 0..2 {
+        int variant = (first + i) % 2
+        if variant == 0 {
+            measure_generate_permutation()
+        } else {
+            measure_apply_permutation()
+        }
+    }
+}

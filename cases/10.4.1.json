@@ -1,0 +1,38 @@
+{
+  "id": "10.4.1",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 10 — Matrices and Transforms",
+    "10.4 Sparse Matrix–Vector Multiplication"
+  ],
+  "title": "Sparse Matrix–Vector Multiply by Nonzero Count",
+  "purpose": "Multiply prepared 24×24 compressed-row matrices by the same dense vector. Validate all output entries against dense reference products.",
+  "fixture": "fixtures/10.4.1-sparse_matrix_vector_multiply_by_nonzero_count.punk",
+  "calls_per_execution": 16,
+  "primary_timing": "Banded, 8 entries per row",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Banded, 4 entries per row",
+    "variant_3_seconds": "Banded, 2 entries per row"
+  }
+}

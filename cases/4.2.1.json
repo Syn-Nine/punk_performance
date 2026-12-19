@@ -1,0 +1,43 @@
+{
+  "id": "4.2.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 4 — Bytecode Execution and Control Flow",
+    "4.2 Short-Circuit Evaluation"
+  ],
+  "title": "Short-Circuit Patterns for AND and OR",
+  "purpose": "Measure AND and OR with two right-hand evaluation rates. Replay with a counter after timing.",
+  "fixture": "fixtures/4.2.1-short_circuit_patterns_for_and_and_or.punk",
+  "calls_per_execution": 256,
+  "primary_timing": "AND, 192 RHS evaluations",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_4_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "AND, 64 RHS evaluations",
+    "variant_3_seconds": "OR, 64 RHS evaluations",
+    "variant_4_seconds": "OR, 192 RHS evaluations"
+  }
+}

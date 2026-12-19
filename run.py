@@ -165,9 +165,19 @@ def load_case(case_id):
     if (case["budget_statistic"] not in ("p90", "max") or
             not math.isfinite(case["max_execution_seconds"]) or case["max_execution_seconds"] <= 0):
         raise ValueError("a positive finite execution budget and p90 or max statistic are required")
-    if not case["metrics"] or any(
-        (metric["id"], metric["summary"]) not in METRICS for metric in case["metrics"]
+    metric_keys = {(metric["id"], metric["summary"]) for metric in case["metrics"]}
+    for field, keys, reserved in (
+        ("timing_labels", {key for key, summary in metric_keys if summary == "p90"}, EXTRA_TIMINGS.keys() | {"execution_seconds"}),
+        ("allocation_labels", set(case.get("allocation_metrics", [])), ALLOCATION_METRICS),
     ):
+        labels = case.get(field, {})
+        if not isinstance(labels, dict) or any(
+            key not in keys or key in reserved or not isinstance(label, str) or not label.strip()
+            for key, label in labels.items()
+        ):
+            raise ValueError(f"invalid {field} in {path}")
+    custom_timings = {(key, "p90") for key in case.get("timing_labels", {})}
+    if not metric_keys or metric_keys - (METRICS.keys() | custom_timings):
         raise ValueError(f"unsupported metrics in {path}")
     metric_ids = {metric["id"] for metric in case["metrics"]}
     score_metric = case.get("score_metric", "execution_seconds")
@@ -179,8 +189,15 @@ def load_case(case_id):
     elif score_metric != "execution_seconds" or selected_ratios:
         raise ValueError(f"unsupported score metric in {path}")
     for field, _, supported in PROFILE_SERIES.values():
-        if any(key not in supported for key in case.get(field, [])):
+        custom = case.get("allocation_labels", {}) if field == "allocation_metrics" else {}
+        if any(key not in supported and key not in custom for key in case.get(field, [])):
             raise ValueError(f"unsupported {field} in {path}")
+    observation_labels = case.get("observation_labels", {})
+    if not isinstance(observation_labels, dict) or any(
+        not re.fullmatch(r"[a-z][a-z0-9_]*", key) or not isinstance(label, str) or not label.strip()
+        for key, label in observation_labels.items()
+    ) or (observation_labels and "drawing" in case):
+        raise ValueError(f"invalid observation_labels in {path}")
     if "drawing" in case:
         tolerance = case["drawing"]["diff_tolerance"]
         if type(tolerance) is not int or not 0 <= tolerance <= 255:
@@ -196,7 +213,7 @@ def measure(executables, harness, case, staging, *, capture_images=True):
     runs = [[] for _ in executables]
     extra = {
         metric["id"]: [[] for _ in executables]
-        for metric in case["metrics"] if metric["id"] in EXTRA_TIMINGS
+        for metric in case["metrics"] if metric["id"] in EXTRA_TIMINGS or metric["id"] in case.get("timing_labels", {})
     }
     drawing = "drawing" in case
     screenshots = [None] * len(executables) if drawing else []
@@ -206,7 +223,7 @@ def measure(executables, harness, case, staging, *, capture_images=True):
          "--executions", str(count)]
         for executable in executables
     ]
-    unit = "batch pairs" if len(executables) == 2 else "batches"
+    observations = {key: [[] for _ in executables] for key in case.get("observation_labels", {})}
     progress(f"Running {case['id']} {case['title']}")
     for batch in range(batches):
         order = range(len(executables))
@@ -225,6 +242,8 @@ def measure(executables, harness, case, staging, *, capture_images=True):
             else:
                 for key in extra:
                     args.extend(["--timing", key])
+            for key in observations:
+                args.extend(["--observation", key])
             result = json.loads(command(args))
             if result["calls_per_execution"] != case["calls_per_execution"]:
                 raise ValueError(f"invalid sample data for case {case['id']}, batch {batch + 1}")
@@ -234,6 +253,11 @@ def measure(executables, harness, case, staging, *, capture_images=True):
                 if len(seconds) != count or any(not math.isfinite(x) or x <= 0 for x in seconds):
                     raise ValueError(f"invalid timing data for case {case['id']}, batch {batch + 1}")
                 series.append(seconds)
+            for key, runs_for_key in observations.items():
+                values = result["observations"][key]
+                if len(values) != count or any(type(x) not in (int, float) or not math.isfinite(x) for x in values):
+                    raise ValueError(f"invalid observation for case {case['id']}: {key}")
+                runs_for_key[index].extend(values)
             if screenshot is not None:
                 screenshots[index] = read_sdl_bmp(screenshot)
     profiles = {
@@ -256,6 +280,8 @@ def measure(executables, harness, case, staging, *, capture_images=True):
                     if len(values) != count or any(type(value) is not int or value < 0 for value in values):
                         raise ValueError(f"invalid {output} data for case {case['id']}: {key}")
                     runs_for_key.append(values)
+    if observations:
+        profiles["observations"] = observations
     return runs, extra, screenshots, profiles
 
 
@@ -406,6 +432,8 @@ def case_report(case, result, labels):
     runs, extra, screenshots, profiles = result
     series = flatten_batches(runs)
     extra_series = {key: flatten_batches(values) for key, values in extra.items()}
+    timing_labels = EXTRA_TIMINGS | case.get("timing_labels", {})
+    allocation_labels = ALLOCATION_METRICS | case.get("allocation_labels", {})
     ratio = RATIO_SCORES.get(case.get("score_metric"))
     scoring_runs = score_batches(case, runs, extra)
     score_series = flatten_batches(scoring_runs) if ratio else series
@@ -420,7 +448,7 @@ def case_report(case, result, labels):
     rows = []
     for metric in case["metrics"]:
         key = metric["id"], metric["summary"]
-        label = METRICS[key]
+        label = METRICS[key] if key in METRICS else f"p90 {escape(timing_labels[key[0]])} (ms)"
         if key[0] == "ns_per_call":
             values = [f"{fmean(x) * 1e9 / case['calls_per_execution']:.2f}" for x in series]
         elif key[0] in RATIO_SCORES:
@@ -444,13 +472,17 @@ def case_report(case, result, labels):
         f"{sum(value > budget for value in x):,} / {len(x):,}" for x in series
     ]))
     for key, values in profiles["allocation_counts"].items():
-        rows.append(row(f"p90 allocator requests per operation · {ALLOCATION_METRICS[key]}", [
+        rows.append(row(f"p90 allocator requests per operation · {escape(allocation_labels[key])}", [
             f"{percentile90(samples) / case['calls_per_execution']:.2f}" for samples in values
         ]))
     for key, values in profiles["peak_live_bytes"].items():
         rows.append(row(f"p90 peak additional live bytes per execution · {PEAK_LIVE_METRICS[key]}", [
             f"{percentile90(samples):,}" for samples in values
         ]))
+    for key, values in profiles.get("observations", {}).items():
+        label = escape(case["observation_labels"][key])
+        rows.append(row(f"p90 · {label}", [f"{percentile90(samples):.6g}" for samples in values]))
+        rows.append(row(f"Maximum · {label}", [f"{max(samples):.6g}" for samples in values]))
     profile_note = (
         "<p>Allocation counts include C3 heap allocation and resize requests in one separate"
         " instrumented batch per checkout.</p>" if profiles["allocation_counts"] else ""
@@ -482,7 +514,7 @@ def case_report(case, result, labels):
                       f"Lower is better. 1.00× indicates parity. The budget applies to {escape(title.lower())} time.</p>")
         charts = cdf(score_series, labels, f"Paired {ratio_label} ratio", ratio=True)
     charts += cdf(series, labels, title, budget * 1000)
-    charts += "".join(cdf(values, labels, EXTRA_TIMINGS[key]) for key, values in extra_series.items())
+    charts += "".join(cdf(values, labels, timing_labels[key]) for key, values in extra_series.items())
     frames = image_report(screenshots, labels, case["drawing"]["diff_tolerance"]) if screenshots else ""
     return (
         f'{groups}<section id="case-{case["id"]}"><h5>{case["id"]} {escape(case["title"])}</h5>'
@@ -526,6 +558,8 @@ def write_json_report(path, metadata, results):
                     field + "_p90": {key: percentile90(series[index]) for key, series in metrics.items()}
                     for field, metrics in profiles.items() if metrics
                 },
+                **({"observations_max": {key: max(values[index]) for key, values in profiles["observations"].items()}}
+                   if "observations" in profiles else {}),
             }
         cases.append(entry)
     path.parent.mkdir(parents=True, exist_ok=True)

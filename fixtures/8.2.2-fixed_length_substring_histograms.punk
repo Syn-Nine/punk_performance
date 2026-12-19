@@ -1,0 +1,99 @@
+game "Fixed-Length Substring Histograms"
+
+const int OPERATIONS = 64
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<int> perf_variant_1_allocations = []
+list<int> perf_variant_2_allocations = []
+
+fn measure_mixed_windows() {
+    string text = "aabacabadabacabaaabacabadabacabaaabacabadabacabaaabacabadabacabaab"
+    obj counts = {}
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        string window = text[i..i + 3]
+        if counts.contains(window) { counts[window] = (counts[window] as int) + 1 }
+        else { counts.insert(window, 1) }
+    }
+    float elapsed = chrono::monotonic() - started
+    int requests = perf::allocation_count()
+    int observed = 0
+    for key, value in counts { observed += value as int }
+    if !(observed == 64 && len(obj::keys(counts)) == 10) {
+        perf_bad += 1
+    }
+    if !(counts["aaa"] == 3) {
+        perf_bad += 1
+    }
+    if !(counts["aab"] == 5) {
+        perf_bad += 1
+    }
+    if !(counts["aba"] == 16) {
+        perf_bad += 1
+    }
+    if !(counts["aca"] == 8) {
+        perf_bad += 1
+    }
+    if !(counts["ada"] == 4) {
+        perf_bad += 1
+    }
+    if !(counts["baa"] == 4) {
+        perf_bad += 1
+    }
+    if !(counts["bac"] == 8) {
+        perf_bad += 1
+    }
+    if !(counts["bad"] == 4) {
+        perf_bad += 1
+    }
+    if !(counts["cab"] == 8) {
+        perf_bad += 1
+    }
+    if !(counts["dab"] == 4) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+    perf_variant_1_allocations.push(requests)
+}
+
+fn measure_repeated_windows() {
+    string text = "ababababababababababababababababababababababababababababababababab"
+    obj counts = {}
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        string window = text[i..i + 3]
+        if counts.contains(window) { counts[window] = (counts[window] as int) + 1 }
+        else { counts.insert(window, 1) }
+    }
+    float elapsed = chrono::monotonic() - started
+    int requests = perf::allocation_count()
+    int observed = 0
+    for key, value in counts { observed += value as int }
+    if !(observed == 64 && len(obj::keys(counts)) == 2) {
+        perf_bad += 1
+    }
+    if !(counts["aba"] == 32) {
+        perf_bad += 1
+    }
+    if !(counts["bab"] == 32) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+    perf_variant_2_allocations.push(requests)
+}
+
+update {
+    int first = chrono::ticks() % 2
+    for i in 0..2 {
+        int variant = (first + i) % 2
+        if variant == 0 {
+            measure_mixed_windows()
+        } else {
+            measure_repeated_windows()
+        }
+    }
+}

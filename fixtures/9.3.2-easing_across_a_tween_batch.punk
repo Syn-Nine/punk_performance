@@ -1,0 +1,70 @@
+game "Easing Across a Tween Batch"
+
+const int OPERATIONS = 512
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+
+fn measure_smootherstep() {
+    list<float> progress = [-0.125, 0.0, 0.125, 0.25, 0.5, 0.75, 1.0, 1.125]
+    list<float> expected = [0.0, 0.0, 0.01605224609375, 0.103515625, 0.5, 0.896484375, 1.0, 1.0]
+    list<float> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        float t = progress[i % 8]
+        results.push(math::easing::smootherstep(0.0, 1.0, t))
+    }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..OPERATIONS {
+        if math::abs(results[i] - expected[i % 8]) > 0.000002 { perf_bad += 1 }
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_smoothstep() {
+    list<float> progress = [-0.125, 0.0, 0.125, 0.25, 0.5, 0.75, 1.0, 1.125]
+    list<float> expected = [0.0, 0.0, 0.04296875, 0.15625, 0.5, 0.84375, 1.0, 1.0]
+    list<float> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        float t = progress[i % 8]
+        results.push(math::easing::smoothstep(0.0, 1.0, t))
+    }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..OPERATIONS {
+        if math::abs(results[i] - expected[i % 8]) > 0.000002 { perf_bad += 1 }
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_linear() {
+    list<float> progress = [-0.125, 0.0, 0.125, 0.25, 0.5, 0.75, 1.0, 1.125]
+    list<float> expected = [0.0, 0.0, 0.125, 0.25, 0.5, 0.75, 1.0, 1.0]
+    list<float> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        float t = progress[i % 8]
+        results.push(math::mix(0.0, 1.0, math::clamp(t, 0.0, 1.0)))
+    }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..OPERATIONS {
+        if math::abs(results[i] - expected[i % 8]) > 0.000002 { perf_bad += 1 }
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 3
+    for i in 0..3 {
+        int variant = (first + i) % 3
+        if variant == 0 {
+            measure_smootherstep()
+        } else if variant == 1 {
+            measure_smoothstep()
+        } else {
+            measure_linear()
+        }
+    }
+}

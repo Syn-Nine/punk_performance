@@ -1,0 +1,87 @@
+game "Distance and Radius Checks"
+
+const int OPERATIONS = 512
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_variant_4_seconds = []
+
+list<vec2> points = [[3,4], [4,4], [0,0], [-5,0], [6,8], [-1,4], [0,8], [0,-9]]
+
+fn measure_distance_radius_5() {
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        vec2 delta = points[i % 8]
+        float distance_square = dot(delta, delta)
+        if math::sqrt(distance_square) <= 5.0 { hits += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 256) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_distance_radius_8() {
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        vec2 delta = points[i % 8]
+        float distance_square = dot(delta, delta)
+        if math::sqrt(distance_square) <= 8.0 { hits += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 384) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_squared_distance_radius_5() {
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        vec2 delta = points[i % 8]
+        float distance_square = dot(delta, delta)
+        if distance_square <= 25.0 { hits += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 256) {
+        perf_bad += 1
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+fn measure_squared_distance_radius_8() {
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        vec2 delta = points[i % 8]
+        float distance_square = dot(delta, delta)
+        if distance_square <= 64.0 { hits += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 384) {
+        perf_bad += 1
+    }
+    perf_variant_4_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 4
+    for i in 0..4 {
+        int variant = (first + i) % 4
+        if variant == 0 {
+            measure_distance_radius_5()
+        } else if variant == 1 {
+            measure_distance_radius_8()
+        } else if variant == 2 {
+            measure_squared_distance_radius_5()
+        } else {
+            measure_squared_distance_radius_8()
+        }
+    }
+}

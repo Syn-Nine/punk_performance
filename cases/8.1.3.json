@@ -1,0 +1,53 @@
+{
+  "id": "8.1.3",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 8 — Strings and Structured Data",
+    "8.1 String Search, Formatting, and Numeric Conversion"
+  ],
+  "title": "Numeric Conversion Success and Failure",
+  "purpose": "Time valid, malformed, and out-of-range integer and float conversion. Check both success flags and destination values.",
+  "fixture": "fixtures/8.1.3-numeric_conversion_success_and_failure.punk",
+  "calls_per_execution": 256,
+  "primary_timing": "Valid int inputs",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_4_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_5_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_6_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Malformed int inputs",
+    "variant_3_seconds": "Out of range int inputs",
+    "variant_4_seconds": "Valid float inputs",
+    "variant_5_seconds": "Malformed float inputs",
+    "variant_6_seconds": "Out of range float inputs"
+  }
+}

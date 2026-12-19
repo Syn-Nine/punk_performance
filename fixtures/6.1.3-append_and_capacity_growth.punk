@@ -1,0 +1,58 @@
+game "Append and Capacity Growth"
+
+const int OPERATIONS = 512
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<int> perf_variant_1_allocations = []
+list<int> perf_variant_2_allocations = []
+
+fn make_expected() -> list<int> {
+    list<int> result = []
+    for i in 0..OPERATIONS { result.push(i) }
+    return result
+}
+list<int> expected = make_expected()
+
+fn measure_fresh_list() {
+    list<int> items = []
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { items.push(i) }
+    float elapsed = chrono::monotonic() - started
+    int requests = perf::allocation_count()
+    if !(items == expected) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+    perf_variant_1_allocations.push(requests)
+}
+
+fn measure_emptied_list() {
+    list<int> items = []
+    for i in 0..OPERATIONS { items.push(-1) }
+    for i in 0..OPERATIONS { items.pop() }
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { items.push(i) }
+    float elapsed = chrono::monotonic() - started
+    int requests = perf::allocation_count()
+    if !(items == expected) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+    perf_variant_2_allocations.push(requests)
+}
+
+update {
+    int first = chrono::ticks() % 2
+    for i in 0..2 {
+        int variant = (first + i) % 2
+        if variant == 0 {
+            measure_fresh_list()
+        } else {
+            measure_emptied_list()
+        }
+    }
+}

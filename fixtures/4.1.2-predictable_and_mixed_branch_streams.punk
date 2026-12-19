@@ -1,0 +1,98 @@
+game "Predictable and Mixed Branch Streams"
+
+const int OPERATIONS = 256
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+
+fn flags(int mode) -> list<bool> {
+    list<bool> items = []
+    for i in 0..OPERATIONS {
+        if mode == 0 {
+            items.push(i < 128)
+        } else {
+            items.push(i % 2 == 0)
+        }
+    }
+    if mode == 2 {
+        random::srand(2049)
+        random::shuffle(&items)
+    }
+    return items
+}
+list<bool> grouped = flags(0)
+list<bool> alternating = flags(1)
+list<bool> shuffled = flags(2)
+
+fn measure_shuffled_flags() {
+    int hits = 0
+    int total = 0
+    float started = chrono::monotonic()
+    for flag in shuffled {
+        if flag {
+            hits += 1
+            total += 7
+        } else {
+            total += 3
+        }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 128 && total == 1280) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_grouped_flags() {
+    int hits = 0
+    int total = 0
+    float started = chrono::monotonic()
+    for flag in grouped {
+        if flag {
+            hits += 1
+            total += 7
+        } else {
+            total += 3
+        }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 128 && total == 1280) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_alternating_flags() {
+    int hits = 0
+    int total = 0
+    float started = chrono::monotonic()
+    for flag in alternating {
+        if flag {
+            hits += 1
+            total += 7
+        } else {
+            total += 3
+        }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 128 && total == 1280) {
+        perf_bad += 1
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 3
+    for i in 0..3 {
+        int variant = (first + i) % 3
+        if variant == 0 {
+            measure_shuffled_flags()
+        } else if variant == 1 {
+            measure_grouped_flags()
+        } else {
+            measure_alternating_flags()
+        }
+    }
+}

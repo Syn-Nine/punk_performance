@@ -1,0 +1,43 @@
+{
+  "id": "6.4.2",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 6 — Collections and Common Algorithms",
+    "6.4 Sequential and Indirect Indexing"
+  ],
+  "title": "Indexed Writes Into a Shared Working Set",
+  "purpose": "Apply 128 indexed writes in sequential or shuffled order, validating all updated and untouched cells.",
+  "fixture": "fixtures/6.4.2-indexed_writes_into_a_shared_working_set.punk",
+  "calls_per_execution": 128,
+  "primary_timing": "Shuffled, 512 destinations",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_4_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Sequential, 512 destinations",
+    "variant_3_seconds": "Shuffled, 128 destinations",
+    "variant_4_seconds": "Sequential, 128 destinations"
+  }
+}

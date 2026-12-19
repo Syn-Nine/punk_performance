@@ -1,0 +1,33 @@
+{
+  "id": "4.4.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 4 — Bytecode Execution and Control Flow",
+    "4.4 Fannkuch and N-Queens"
+  ],
+  "title": "Fannkuch Permutation Flips",
+  "purpose": "Generate 32 consecutive lexicographic permutations per partition and count prefix flips. Use alternating rank signs for the checksum.",
+  "fixture": "fixtures/4.4.1-fannkuch_permutation_flips.punk",
+  "calls_per_execution": 32,
+  "primary_timing": "Permutation ranks 64 to 95",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Permutation ranks 0 to 31"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "4.3.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 4 — Bytecode Execution and Control Flow",
+    "4.3 Script Calls, Recursion, and Backtracking"
+  ],
+  "title": "Script Call Depth and Live Locals",
+  "purpose": "Keep scripted call count fixed while varying call depth and the locals kept live across recursive calls.",
+  "fixture": "fixtures/4.3.1-script_call_depth_and_live_locals.punk",
+  "calls_per_execution": 128,
+  "primary_timing": "Depth 8, wide frame",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_4_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_5_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_6_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Depth 8, narrow frame",
+    "variant_3_seconds": "Depth 4, wide frame",
+    "variant_4_seconds": "Depth 4, narrow frame",
+    "variant_5_seconds": "Depth 2, wide frame",
+    "variant_6_seconds": "Depth 2, narrow frame"
+  }
+}

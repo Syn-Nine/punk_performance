@@ -1,0 +1,110 @@
+game "Parsing Nested Records"
+
+const int OPERATIONS = 4
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+
+fn decode_numbers(string text) -> list<int> {
+    list<int> numbers = []
+    for token in str::split(text, ",") {
+        int value = 0
+        if !str::try_as_int(token, &value) { perf_bad += 1 }
+        numbers.push(value)
+    }
+    return numbers
+}
+
+fn decode_record(string line, bool nested) -> obj {
+    list<string> fields = str::split(line, ";")
+    int id = 0
+    if !str::try_as_int(fields[0], &id) { perf_bad += 1 }
+    string quoted = fields[1]
+    string stripped = quoted[1..len(quoted) - 1]
+    string name = str::replace(stripped, "\\\"", "\"")
+    obj record = {int .id = id, string .name = name}
+    if nested {
+        list<list<int>> layers = []
+        for segment in str::split(fields[2], "|") { layers.push(decode_numbers(segment)) }
+        record.insert("rows", layers)
+    } else {
+        record.insert("rows", decode_numbers(fields[2]))
+    }
+    return record
+}
+
+fn measure_16_records_nested_rows() {
+    string text = str::repeat("42;\"A\\\"B\";1,-2,3|4,5,-6\n", 16)
+    list<list<obj>> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        list<obj> batch = []
+        for line in str::lines(text) { batch.push(decode_record(line, true)) }
+        results.push(batch)
+    }
+    float elapsed = chrono::monotonic() - started
+    if len(results) != OPERATIONS { perf_bad += 1 }
+    for batch in results {
+        if len(batch) != 16 { perf_bad += 1 }
+        for record in batch {
+            if record.id != 42 || (record.name as string) != "A\"B" || (record.rows as list<list<int>>) != [[1, -2, 3], [4, 5, -6]] { perf_bad += 1 }
+        }
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_8_records_nested_rows() {
+    string text = str::repeat("42;\"A\\\"B\";1,-2,3|4,5,-6\n", 8)
+    list<list<obj>> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        list<obj> batch = []
+        for line in str::lines(text) { batch.push(decode_record(line, true)) }
+        results.push(batch)
+    }
+    float elapsed = chrono::monotonic() - started
+    if len(results) != OPERATIONS { perf_bad += 1 }
+    for batch in results {
+        if len(batch) != 8 { perf_bad += 1 }
+        for record in batch {
+            if record.id != 42 || (record.name as string) != "A\"B" || (record.rows as list<list<int>>) != [[1, -2, 3], [4, 5, -6]] { perf_bad += 1 }
+        }
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_16_records_flat_rows() {
+    string text = str::repeat("42;\"A\\\"B\";1,-2,3\n", 16)
+    list<list<obj>> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        list<obj> batch = []
+        for line in str::lines(text) { batch.push(decode_record(line, false)) }
+        results.push(batch)
+    }
+    float elapsed = chrono::monotonic() - started
+    if len(results) != OPERATIONS { perf_bad += 1 }
+    for batch in results {
+        if len(batch) != 16 { perf_bad += 1 }
+        for record in batch {
+            if record.id != 42 || (record.name as string) != "A\"B" || (record.rows as list<int>) != [1, -2, 3] { perf_bad += 1 }
+        }
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 3
+    for i in 0..3 {
+        int variant = (first + i) % 3
+        if variant == 0 {
+            measure_16_records_nested_rows()
+        } else if variant == 1 {
+            measure_8_records_nested_rows()
+        } else {
+            measure_16_records_flat_rows()
+        }
+    }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "10.5.2",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 10 — Matrices and Transforms",
+    "10.5 LU Factorization and Linear Solves"
+  ],
+  "title": "Triangular Solves With Reused Factors",
+  "purpose": "Apply forward and backward substitution to four right-hand sides using precomputed pivoted LU factors. Verify the known solutions and residuals.",
+  "fixture": "fixtures/10.5.2-triangular_solves_with_reused_factors.punk",
+  "calls_per_execution": 32,
+  "primary_timing": "4×4 with a pivot swap",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "3×3 diagonally dominant"
+  },
+  "observation_labels": {
+    "residual_1": "4×4 with a pivot swap maximum entry of |A × x − b|",
+    "residual_2": "3×3 diagonally dominant maximum entry of |A × x − b|"
+  }
+}

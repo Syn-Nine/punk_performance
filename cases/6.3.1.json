@@ -1,0 +1,43 @@
+{
+  "id": "6.3.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 6 — Collections and Common Algorithms",
+    "6.3 Sorting and Permutations"
+  ],
+  "title": "Sorting Across Input Orders",
+  "purpose": "Sort one 128-element list per execution. Check the complete output for four input orders.",
+  "fixture": "fixtures/6.3.1-sorting_across_input_orders.punk",
+  "calls_per_execution": 1,
+  "primary_timing": "Duplicate heavy",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_4_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Reverse sorted",
+    "variant_3_seconds": "Nearly sorted",
+    "variant_4_seconds": "Sorted"
+  }
+}

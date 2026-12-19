@@ -1,0 +1,103 @@
+game "String Search by Length and Match Position"
+
+const int OPERATIONS = 512
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_variant_4_seconds = []
+list<float> perf_variant_5_seconds = []
+list<float> perf_variant_6_seconds = []
+
+fn measure_miss_192_characters() {
+    string text = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    int sum = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { sum += str::find(text, "KEY") }
+    float elapsed = chrono::monotonic() - started
+    if !(sum == OPERATIONS * (-1)) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_late_match_192_characters() {
+    string text = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxKEYx"
+    int sum = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { sum += str::find(text, "KEY") }
+    float elapsed = chrono::monotonic() - started
+    if !(sum == OPERATIONS * (188)) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_early_match_192_characters() {
+    string text = "xxKEYxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    int sum = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { sum += str::find(text, "KEY") }
+    float elapsed = chrono::monotonic() - started
+    if !(sum == OPERATIONS * (2)) {
+        perf_bad += 1
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+fn measure_miss_24_characters() {
+    string text = "xxxxxxxxxxxxxxxxxxxxxxxx"
+    int sum = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { sum += str::find(text, "KEY") }
+    float elapsed = chrono::monotonic() - started
+    if !(sum == OPERATIONS * (-1)) {
+        perf_bad += 1
+    }
+    perf_variant_4_seconds.push(elapsed)
+}
+
+fn measure_late_match_24_characters() {
+    string text = "xxxxxxxxxxxxxxxxxxxxKEYx"
+    int sum = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { sum += str::find(text, "KEY") }
+    float elapsed = chrono::monotonic() - started
+    if !(sum == OPERATIONS * (20)) {
+        perf_bad += 1
+    }
+    perf_variant_5_seconds.push(elapsed)
+}
+
+fn measure_early_match_24_characters() {
+    string text = "xxKEYxxxxxxxxxxxxxxxxxxx"
+    int sum = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { sum += str::find(text, "KEY") }
+    float elapsed = chrono::monotonic() - started
+    if !(sum == OPERATIONS * (2)) {
+        perf_bad += 1
+    }
+    perf_variant_6_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 6
+    for i in 0..6 {
+        int variant = (first + i) % 6
+        if variant == 0 {
+            measure_miss_192_characters()
+        } else if variant == 1 {
+            measure_late_match_192_characters()
+        } else if variant == 2 {
+            measure_early_match_192_characters()
+        } else if variant == 3 {
+            measure_miss_24_characters()
+        } else if variant == 4 {
+            measure_late_match_24_characters()
+        } else {
+            measure_early_match_24_characters()
+        }
+    }
+}

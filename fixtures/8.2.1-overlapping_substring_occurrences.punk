@@ -1,0 +1,64 @@
+game "Overlapping Substring Occurrences"
+
+const int OPERATIONS = 64
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+
+fn measure_dense_overlaps() {
+    string text = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        if text[i..i + 3] == "aaa" { hits += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 64) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_sparse_overlaps() {
+    string text = "aaabbbbbbbbaaabbbbbbbbaaabbbbbbbbaaabbbbbbbbaaabbbbbbbbaaabbbbbbbb"
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        if text[i..i + 3] == "aaa" { hits += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 6) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_no_matches() {
+    string text = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        if text[i..i + 3] == "aaa" { hits += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 0) {
+        perf_bad += 1
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 3
+    for i in 0..3 {
+        int variant = (first + i) % 3
+        if variant == 0 {
+            measure_dense_overlaps()
+        } else if variant == 1 {
+            measure_sparse_overlaps()
+        } else {
+            measure_no_matches()
+        }
+    }
+}

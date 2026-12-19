@@ -1,0 +1,43 @@
+{
+  "id": "6.1.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 6 — Collections and Common Algorithms",
+    "6.1 List Traversal, Search, and Growth"
+  ],
+  "title": "Direct and Indexed List Traversal",
+  "purpose": "Compare direct and indexed reductions over two list lengths at 256 element reads per execution.",
+  "fixture": "fixtures/6.1.1-direct_and_indexed_list_traversal.punk",
+  "calls_per_execution": 256,
+  "primary_timing": "Indexed, 256 items",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_4_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Direct, 256 items",
+    "variant_3_seconds": "Indexed, 32 items",
+    "variant_4_seconds": "Direct, 32 items"
+  }
+}

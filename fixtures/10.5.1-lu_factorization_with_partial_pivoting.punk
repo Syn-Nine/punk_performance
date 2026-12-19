@@ -1,0 +1,96 @@
+game "LU Factorization With Partial Pivoting"
+
+const int OPERATIONS = 16
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_residual_1 = []
+list<float> perf_residual_2 = []
+
+// Store L below the diagonal and U on and above the diagonal.
+fn factor(list<float> input, int size, list<int>& permutation) -> list<float> {
+    for i in 0..size { permutation[i] = i }
+    for lead in 0..size {
+        int pivot = lead
+        for r in (lead + 1)..size {
+            if math::abs(input[r * size + lead]) > math::abs(input[pivot * size + lead]) { pivot = r }
+        }
+        if pivot != lead {
+            int row_id = permutation[pivot]
+            permutation[pivot] = permutation[lead]
+            permutation[lead] = row_id
+            for c in 0..size {
+                float held = input[lead * size + c]
+                input[lead * size + c] = input[pivot * size + c]
+                input[pivot * size + c] = held
+            }
+        }
+        for r in (lead + 1)..size {
+            float coefficient = input[r * size + lead] / input[lead * size + lead]
+            input[r * size + lead] = coefficient
+            for c in (lead + 1)..size { input[r * size + c] -= coefficient * input[lead * size + c] }
+        }
+    }
+    return input
+}
+
+        fn factor_error(list<float>& matrix, list<float>& factors, list<int>& permutation, int size) -> float {
+            float largest = 0.0
+            for r in 0..size {
+                for c in 0..size {
+                    float total = 0.0
+                    for k in 0..size {
+                        if k <= c && k <= r {
+                            float left = 1.0
+                            if k < r { left = factors[r * size + k] }
+                            total += left * factors[k * size + c]
+                        }
+                    }
+                    float error = math::abs(total - matrix[permutation[r] * size + c])
+                    if !(error >= 0.0) { perf_bad += 1 }
+                    if error > largest { largest = error }
+                }
+            }
+            return largest
+        }
+
+fn measure_4_4_with_a_pivot_swap() {
+    list<int> permutation = [0, 1, 2, 3]
+    list<float> matrix = [0, 2, 0, 1, 1, 4, 2, 0, 3, 1, 5, 2, 1, 0, 2, 6]
+    list<float> factors = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { factors = factor(matrix, 4, &permutation) }
+    float elapsed = chrono::monotonic() - started
+    float error = factor_error(&matrix, &factors, &permutation, 4)
+    if error > 0.00005 { perf_bad += 1 }
+    if permutation[0] != 2 { perf_bad += 1 }
+    perf_residual_1.push(error)
+    perf_seconds.push(elapsed)
+}
+
+fn measure_3_3_diagonally_dominant() {
+    list<int> permutation = [0, 1, 2]
+    list<float> matrix = [5, 1, 1, 1, 7, 1, 1, 0, 6]
+    list<float> factors = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { factors = factor(matrix, 3, &permutation) }
+    float elapsed = chrono::monotonic() - started
+    float error = factor_error(&matrix, &factors, &permutation, 3)
+    if error > 0.00005 { perf_bad += 1 }
+    if permutation[0] != 0 { perf_bad += 1 }
+    perf_residual_2.push(error)
+    perf_variant_2_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 2
+    for i in 0..2 {
+        int variant = (first + i) % 2
+        if variant == 0 {
+            measure_4_4_with_a_pivot_swap()
+        } else {
+            measure_3_3_diagonally_dominant()
+        }
+    }
+}

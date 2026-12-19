@@ -1,0 +1,43 @@
+{
+  "id": "10.2.2",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 10 — Matrices and Transforms",
+    "10.2 Matrix Inversion and Numerical Residuals"
+  ],
+  "title": "Inversion Across Conditioning Levels",
+  "purpose": "Invert same-sized matrices with controlled changes in conditioning. Report the inverse residual independently of throughput.",
+  "fixture": "fixtures/10.2.2-inversion_across_conditioning_levels.punk",
+  "calls_per_execution": 8,
+  "primary_timing": "Near singular",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Moderately ill-conditioned",
+    "variant_3_seconds": "Well conditioned"
+  },
+  "observation_labels": {
+    "residual_1": "Near singular maximum entry of |A × inverse − I|",
+    "residual_2": "Moderately ill-conditioned maximum entry of |A × inverse − I|",
+    "residual_3": "Well conditioned maximum entry of |A × inverse − I|"
+  }
+}

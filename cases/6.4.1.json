@@ -1,0 +1,53 @@
+{
+  "id": "6.4.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 6 — Collections and Common Algorithms",
+    "6.4 Sequential and Indirect Indexing"
+  ],
+  "title": "Sequential, Strided, and Shuffled Reads",
+  "purpose": "Measure sequential, wrapped-stride, and seeded shuffled reads at two working-set sizes with identical visit counts.",
+  "fixture": "fixtures/6.4.1-sequential_strided_and_shuffled_reads.punk",
+  "calls_per_execution": 512,
+  "primary_timing": "Shuffled, 512 items",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_4_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_5_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_6_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Wrapped stride, 512 items",
+    "variant_3_seconds": "Sequential, 512 items",
+    "variant_4_seconds": "Shuffled, 64 items",
+    "variant_5_seconds": "Wrapped stride, 64 items",
+    "variant_6_seconds": "Sequential, 64 items"
+  }
+}

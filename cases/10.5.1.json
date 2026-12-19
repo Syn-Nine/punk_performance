@@ -1,0 +1,37 @@
+{
+  "id": "10.5.1",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 10 — Matrices and Transforms",
+    "10.5 LU Factorization and Linear Solves"
+  ],
+  "title": "LU Factorization With Partial Pivoting",
+  "purpose": "Factor nonsingular 3×3 and 4×4 matrices with partial pivoting, including a required row exchange. Verify the factorization residual.",
+  "fixture": "fixtures/10.5.1-lu_factorization_with_partial_pivoting.punk",
+  "calls_per_execution": 16,
+  "primary_timing": "4×4 with a pivot swap",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "3×3 diagonally dominant"
+  },
+  "observation_labels": {
+    "residual_1": "4×4 with a pivot swap maximum entry of |P × A − L × U|",
+    "residual_2": "3×3 diagonally dominant maximum entry of |P × A − L × U|"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "4.4.2",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 4 — Bytecode Execution and Control Flow",
+    "4.4 Fannkuch and N-Queens"
+  ],
+  "title": "N-Queens Constraint Search",
+  "purpose": "Solve one fixed first-row partition per execution on five- and six-queen boards. Validate each partition's solution and visit counts.",
+  "fixture": "fixtures/4.4.2-n_queens_constraint_search.punk",
+  "calls_per_execution": 1,
+  "primary_timing": "6 queens from column 1",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_4_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "6 queens from column 0",
+    "variant_3_seconds": "5 queens from column 0",
+    "variant_4_seconds": "5 queens from column 2"
+  }
+}

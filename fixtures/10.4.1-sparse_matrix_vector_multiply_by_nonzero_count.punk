@@ -1,0 +1,168 @@
+game "Sparse Matrix–Vector Multiply by Nonzero Count"
+
+const int OPERATIONS = 16
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+
+fn multiply(list<int>& offsets, list<int>& indices, list<float>& weights, list<float>& input, list<float>& result) {
+    for r in 0..(len(offsets) - 1) {
+        float value = 0.0
+        for k in offsets[r]..offsets[r + 1] { value += weights[k] * input[indices[k]] }
+        result[r] = value
+    }
+}
+
+fn measure_banded_8_entries_per_row() {
+    list<int> offsets = [0, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192]
+    list<int> indices = [
+        0, 1, 2, 3, 4, 5, 6, 7,
+        1, 2, 3, 4, 5, 6, 7, 8,
+        2, 3, 4, 5, 6, 7, 8, 9,
+        3, 4, 5, 6, 7, 8, 9, 10,
+        4, 5, 6, 7, 8, 9, 10, 11,
+        5, 6, 7, 8, 9, 10, 11, 12,
+        6, 7, 8, 9, 10, 11, 12, 13,
+        7, 8, 9, 10, 11, 12, 13, 14,
+        8, 9, 10, 11, 12, 13, 14, 15,
+        9, 10, 11, 12, 13, 14, 15, 16,
+        10, 11, 12, 13, 14, 15, 16, 17,
+        11, 12, 13, 14, 15, 16, 17, 18,
+        12, 13, 14, 15, 16, 17, 18, 19,
+        13, 14, 15, 16, 17, 18, 19, 20,
+        14, 15, 16, 17, 18, 19, 20, 21,
+        15, 16, 17, 18, 19, 20, 21, 22,
+        16, 17, 18, 19, 20, 21, 22, 23,
+        0, 17, 18, 19, 20, 21, 22, 23,
+        0, 1, 18, 19, 20, 21, 22, 23,
+        0, 1, 2, 19, 20, 21, 22, 23,
+        0, 1, 2, 3, 20, 21, 22, 23,
+        0, 1, 2, 3, 4, 21, 22, 23,
+        0, 1, 2, 3, 4, 5, 22, 23,
+        0, 1, 2, 3, 4, 5, 6, 23
+    ]
+    list<float> weights = [
+        1, 2, 3, 4, 5, 1, 2, 3,
+        4, 5, 1, 2, 3, 4, 5, 1,
+        2, 3, 4, 5, 1, 2, 3, 4,
+        5, 1, 2, 3, 4, 5, 1, 2,
+        3, 4, 5, 1, 2, 3, 4, 5,
+        1, 2, 3, 4, 5, 1, 2, 3,
+        4, 5, 1, 2, 3, 4, 5, 1,
+        2, 3, 4, 5, 1, 2, 3, 4,
+        5, 1, 2, 3, 4, 5, 1, 2,
+        3, 4, 5, 1, 2, 3, 4, 5,
+        1, 2, 3, 4, 5, 1, 2, 3,
+        4, 5, 1, 2, 3, 4, 5, 1,
+        2, 3, 4, 5, 1, 2, 3, 4,
+        5, 1, 2, 3, 4, 5, 1, 2,
+        3, 4, 5, 1, 2, 3, 4, 5,
+        1, 2, 3, 4, 5, 1, 2, 3,
+        4, 5, 1, 2, 3, 4, 5, 1,
+        2, 3, 4, 5, 1, 2, 3, 4,
+        5, 1, 2, 3, 4, 5, 1, 2,
+        3, 4, 5, 1, 2, 3, 4, 5,
+        1, 2, 3, 4, 5, 1, 2, 3,
+        4, 5, 1, 2, 3, 4, 5, 1,
+        2, 3, 4, 5, 1, 2, 3, 4,
+        5, 1, 2, 3, 4, 5, 1, 2
+    ]
+    list<float> input = [-3, -2, -1, 0, 1, 2, 3, -3, -2, -1, 0, 1, 2, 3, -3, -2, -1, 0, 1, 2, 3, -3, -2, -1]
+    list<float> result = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    list<float> expected = [-6, -10, -1, -9, 21, -6, 10, -14, 8, -12, 1, 2, 1, 18, -17, 1, -13, -5, -16, -36, -5, -43, -21, -4]
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { multiply(&offsets, &indices, &weights, &input, &result) }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..len(expected) {
+        if math::abs(result[i] - expected[i]) > 0.00001 { perf_bad += 1 }
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_banded_4_entries_per_row() {
+    list<int> offsets = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96]
+    list<int> indices = [
+        0, 1, 2, 3, 1, 2, 3, 4,
+        2, 3, 4, 5, 3, 4, 5, 6,
+        4, 5, 6, 7, 5, 6, 7, 8,
+        6, 7, 8, 9, 7, 8, 9, 10,
+        8, 9, 10, 11, 9, 10, 11, 12,
+        10, 11, 12, 13, 11, 12, 13, 14,
+        12, 13, 14, 15, 13, 14, 15, 16,
+        14, 15, 16, 17, 15, 16, 17, 18,
+        16, 17, 18, 19, 17, 18, 19, 20,
+        18, 19, 20, 21, 19, 20, 21, 22,
+        20, 21, 22, 23, 0, 21, 22, 23,
+        0, 1, 22, 23, 0, 1, 2, 23
+    ]
+    list<float> weights = [
+        1, 2, 3, 4, 5, 1, 2, 3,
+        4, 5, 1, 2, 3, 4, 5, 1,
+        2, 3, 4, 5, 1, 2, 3, 4,
+        5, 1, 2, 3, 4, 5, 1, 2,
+        3, 4, 5, 1, 2, 3, 4, 5,
+        1, 2, 3, 4, 5, 1, 2, 3,
+        4, 5, 1, 2, 3, 4, 5, 1,
+        2, 3, 4, 5, 1, 2, 3, 4,
+        5, 1, 2, 3, 4, 5, 1, 2,
+        3, 4, 5, 1, 2, 3, 4, 5,
+        1, 2, 3, 4, 5, 1, 2, 3,
+        4, 5, 1, 2, 3, 4, 5, 1
+    ]
+    list<float> input = [-3, -2, -1, 0, 1, 2, 3, -3, -2, -1, 0, 1, 2, 3, -3, -2, -1, 0, 1, 2, 3, -3, -2, -1]
+    list<float> result = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    list<float> expected = [-10, -8, 1, 17, 5, -9, 5, -23, -9, 12, 20, 4, 16, -14, -16, 0, 3, 13, 23, -9, -13, -25, -26, -23]
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { multiply(&offsets, &indices, &weights, &input, &result) }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..len(expected) {
+        if math::abs(result[i] - expected[i]) > 0.00001 { perf_bad += 1 }
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_banded_2_entries_per_row() {
+    list<int> offsets = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48]
+    list<int> indices = [
+        0, 1, 1, 2, 2, 3, 3, 4,
+        4, 5, 5, 6, 6, 7, 7, 8,
+        8, 9, 9, 10, 10, 11, 11, 12,
+        12, 13, 13, 14, 14, 15, 15, 16,
+        16, 17, 17, 18, 18, 19, 19, 20,
+        20, 21, 21, 22, 22, 23, 0, 23
+    ]
+    list<float> weights = [
+        1, 2, 3, 4, 5, 1, 2, 3,
+        4, 5, 1, 2, 3, 4, 5, 1,
+        2, 3, 4, 5, 1, 2, 3, 4,
+        5, 1, 2, 3, 4, 5, 1, 2,
+        3, 4, 5, 1, 2, 3, 4, 5,
+        1, 2, 3, 4, 5, 1, 2, 3
+    ]
+    list<float> input = [-3, -2, -1, 0, 1, 2, 3, -3, -2, -1, 0, 1, 2, 3, -3, -2, -1, 0, 1, 2, 3, -3, -2, -1]
+    list<float> result = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    list<float> expected = [-7, -10, -5, 3, 14, 8, -3, -17, -7, -4, 2, 11, 13, -3, -22, -4, -3, 1, 8, 23, -3, -17, -11, -9]
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { multiply(&offsets, &indices, &weights, &input, &result) }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..len(expected) {
+        if math::abs(result[i] - expected[i]) > 0.00001 { perf_bad += 1 }
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 3
+    for i in 0..3 {
+        int variant = (first + i) % 3
+        if variant == 0 {
+            measure_banded_8_entries_per_row()
+        } else if variant == 1 {
+            measure_banded_4_entries_per_row()
+        } else {
+            measure_banded_2_entries_per_row()
+        }
+    }
+}

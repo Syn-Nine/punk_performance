@@ -1,0 +1,53 @@
+{
+  "id": "9.4.1",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 9 — Scalar and Vector Game Math",
+    "9.4 Error and Throughput of Approximations"
+  ],
+  "title": "Approximate Reciprocal Square Root",
+  "purpose": "Compare exact reciprocal square root with a linear seed and Newton refinements over a bounded positive domain.",
+  "fixture": "fixtures/9.4.1-approximate_reciprocal_square_root.punk",
+  "calls_per_execution": 128,
+  "primary_timing": "Exact form",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_4_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Linear seed",
+    "variant_3_seconds": "One Newton step",
+    "variant_4_seconds": "Two Newton steps"
+  },
+  "observation_labels": {
+    "error_1_max": "Exact form max relative error across inputs",
+    "error_1_p90": "Exact form p90 relative error across inputs",
+    "error_2_max": "Linear seed max relative error across inputs",
+    "error_2_p90": "Linear seed p90 relative error across inputs",
+    "error_3_max": "One Newton step max relative error across inputs",
+    "error_3_p90": "One Newton step p90 relative error across inputs",
+    "error_4_max": "Two Newton steps max relative error across inputs",
+    "error_4_p90": "Two Newton steps p90 relative error across inputs"
+  }
+}

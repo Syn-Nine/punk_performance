@@ -1,0 +1,52 @@
+game "Backtracking With Pruned Branches"
+
+const int OPERATIONS = 127
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+
+fn search(int depth, int path, bool early, int& visits) -> int {
+    visits += 1
+    if early && depth == 1 && path == 1 { return 0 }
+    if depth == 6 {
+        if path < 32 { return 1 }
+        return 0
+    }
+    int left = search(depth + 1, path * 2, early, &visits)
+    return left + search(depth + 1, path * 2 + 1, early, &visits)
+}
+
+fn measure_late_rejection() {
+    int visits = 0
+    float started = chrono::monotonic()
+    int solutions = search(0, 0, false, &visits)
+    float elapsed = chrono::monotonic() - started
+    if !(solutions == 32 && visits == 127) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_early_rejection() {
+    int visits = 0
+    float started = chrono::monotonic()
+    int solutions = search(0, 0, true, &visits)
+    float elapsed = chrono::monotonic() - started
+    if !(solutions == 32 && visits == 65) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 2
+    for i in 0..2 {
+        int variant = (first + i) % 2
+        if variant == 0 {
+            measure_late_rejection()
+        } else {
+            measure_early_rejection()
+        }
+    }
+}

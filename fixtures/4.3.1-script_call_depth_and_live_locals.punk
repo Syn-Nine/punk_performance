@@ -1,0 +1,112 @@
+game "Script Call Depth and Live Locals"
+
+const int OPERATIONS = 128
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_variant_4_seconds = []
+list<float> perf_variant_5_seconds = []
+list<float> perf_variant_6_seconds = []
+
+fn narrow(int seed, int depth) -> int {
+    int first = seed + depth - 1
+    if depth == 1 { return seed + first }
+    return narrow(seed, depth - 1) + first
+}
+
+fn wide(int seed, int depth) -> int {
+    int first = seed + depth - 1
+    int second = first + 1
+    int third = first + 2
+    int fourth = first + 3
+    if depth == 1 { return seed + first + second + third + fourth }
+    return wide(seed, depth - 1) + first + second + third + fourth
+}
+
+fn measure_depth_8_wide_frame() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..16 { total += wide(i, 8) }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 6520) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_depth_8_narrow_frame() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..16 { total += narrow(i, 8) }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 1528) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_depth_4_wide_frame() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..32 { total += wide(i, 4) }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 9968) {
+        perf_bad += 1
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+fn measure_depth_4_narrow_frame() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..32 { total += narrow(i, 4) }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 2672) {
+        perf_bad += 1
+    }
+    perf_variant_4_seconds.push(elapsed)
+}
+
+fn measure_depth_2_wide_frame() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..64 { total += wide(i, 2) }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 19168) {
+        perf_bad += 1
+    }
+    perf_variant_5_seconds.push(elapsed)
+}
+
+fn measure_depth_2_narrow_frame() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..64 { total += narrow(i, 2) }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 6112) {
+        perf_bad += 1
+    }
+    perf_variant_6_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 6
+    for i in 0..6 {
+        int variant = (first + i) % 6
+        if variant == 0 {
+            measure_depth_8_wide_frame()
+        } else if variant == 1 {
+            measure_depth_8_narrow_frame()
+        } else if variant == 2 {
+            measure_depth_4_wide_frame()
+        } else if variant == 3 {
+            measure_depth_4_narrow_frame()
+        } else if variant == 4 {
+            measure_depth_2_wide_frame()
+        } else {
+            measure_depth_2_narrow_frame()
+        }
+    }
+}

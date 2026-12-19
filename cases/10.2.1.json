@@ -1,0 +1,43 @@
+{
+  "id": "10.2.1",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 10 — Matrices and Transforms",
+    "10.2 Matrix Inversion and Numerical Residuals"
+  ],
+  "title": "Inversion of Well-Conditioned Matrices",
+  "purpose": "Invert well-conditioned 2×2, 3×3, and 4×4 matrices using pivoted Gauss–Jordan elimination.",
+  "fixture": "fixtures/10.2.1-inversion_of_well_conditioned_matrices.punk",
+  "calls_per_execution": 8,
+  "primary_timing": "4×4",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "3×3",
+    "variant_3_seconds": "2×2"
+  },
+  "observation_labels": {
+    "residual_1": "4×4 maximum entry of |A × inverse − I|",
+    "residual_2": "3×3 maximum entry of |A × inverse − I|",
+    "residual_3": "2×2 maximum entry of |A × inverse − I|"
+  }
+}

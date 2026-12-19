@@ -1,0 +1,41 @@
+{
+  "id": "8.2.2",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 8 — Strings and Structured Data",
+    "8.2 Substring Frequency Counting"
+  ],
+  "title": "Fixed-Length Substring Histograms",
+  "purpose": "Build a substring histogram from 64 overlapping windows, validating every key and count.",
+  "fixture": "fixtures/8.2.2-fixed_length_substring_histograms.punk",
+  "calls_per_execution": 64,
+  "primary_timing": "Mixed windows",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Repeated windows"
+  },
+  "allocation_metrics": [
+    "variant_1_allocations",
+    "variant_2_allocations"
+  ],
+  "allocation_labels": {
+    "variant_1_allocations": "Mixed windows",
+    "variant_2_allocations": "Repeated windows"
+  }
+}

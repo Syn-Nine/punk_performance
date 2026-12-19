@@ -1,0 +1,33 @@
+{
+  "id": "4.3.2",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 4 — Bytecode Execution and Control Flow",
+    "4.3 Script Calls, Recursion, and Backtracking"
+  ],
+  "title": "Recursive and Iterative Tree Traversal",
+  "purpose": "Traverse a prebuilt 127-node tree with recursion and an explicit stack. Check the preorder checksum.",
+  "fixture": "fixtures/4.3.2-recursive_and_iterative_tree_traversal.punk",
+  "calls_per_execution": 127,
+  "primary_timing": "Recursive preorder",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Explicit stack preorder"
+  }
+}

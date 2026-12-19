@@ -1,0 +1,151 @@
+game "Guarding an Expensive Predicate"
+
+const int OPERATIONS = 128
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_variant_4_seconds = []
+list<float> perf_variant_5_seconds = []
+list<float> perf_variant_6_seconds = []
+list<float> perf_variant_7_seconds = []
+list<float> perf_variant_8_seconds = []
+
+fn predicate(int seed, int steps) -> bool {
+    int total = 0
+    for i in 0..steps { total += (seed + i) % 7 }
+    return total % 2 == 0
+}
+
+fn measure_eager_64_hits_8_steps() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        bool accepted = predicate(i, 8)
+        if i < 64 && accepted { total += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 27) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_eager_16_hits_8_steps() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        bool accepted = predicate(i, 8)
+        if i < 16 && accepted { total += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 7) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_eager_64_hits_2_steps() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        bool accepted = predicate(i, 2)
+        if i < 64 && accepted { total += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 9) {
+        perf_bad += 1
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+fn measure_eager_16_hits_2_steps() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        bool accepted = predicate(i, 2)
+        if i < 16 && accepted { total += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 2) {
+        perf_bad += 1
+    }
+    perf_variant_4_seconds.push(elapsed)
+}
+
+fn measure_guarded_64_hits_8_steps() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        if i < 64 && predicate(i, 8) { total += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 27) {
+        perf_bad += 1
+    }
+    perf_variant_5_seconds.push(elapsed)
+}
+
+fn measure_guarded_16_hits_8_steps() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        if i < 16 && predicate(i, 8) { total += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 7) {
+        perf_bad += 1
+    }
+    perf_variant_6_seconds.push(elapsed)
+}
+
+fn measure_guarded_64_hits_2_steps() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        if i < 64 && predicate(i, 2) { total += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 9) {
+        perf_bad += 1
+    }
+    perf_variant_7_seconds.push(elapsed)
+}
+
+fn measure_guarded_16_hits_2_steps() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        if i < 16 && predicate(i, 2) { total += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 2) {
+        perf_bad += 1
+    }
+    perf_variant_8_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 8
+    for i in 0..8 {
+        int variant = (first + i) % 8
+        if variant == 0 {
+            measure_eager_64_hits_8_steps()
+        } else if variant == 1 {
+            measure_eager_16_hits_8_steps()
+        } else if variant == 2 {
+            measure_eager_64_hits_2_steps()
+        } else if variant == 3 {
+            measure_eager_16_hits_2_steps()
+        } else if variant == 4 {
+            measure_guarded_64_hits_8_steps()
+        } else if variant == 5 {
+            measure_guarded_16_hits_8_steps()
+        } else if variant == 6 {
+            measure_guarded_64_hits_2_steps()
+        } else {
+            measure_guarded_16_hits_2_steps()
+        }
+    }
+}

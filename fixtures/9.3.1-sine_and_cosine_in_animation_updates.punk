@@ -1,0 +1,58 @@
+game "Sine and Cosine in Animation Updates"
+
+const int OPERATIONS = 256
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+
+fn measure_advancing_phases() {
+    list<float> angles = [
+        0.0, 0.47, 0.94, 1.41, 1.88, 2.3499999999999996, 2.82, 3.29,
+        3.76, 4.2299999999999995, 4.699999999999999, 5.17, 5.64, 6.109999999999999, 6.58, 7.05
+    ]
+    list<vec2> expected = [[0.0, 1.0], [0.4528862853790683, 0.891568288195329], [0.8075581004051142, 0.5897880250310983], [0.9871001010138504, 0.16010431155483126], [0.9525761942715953, -0.3043001710598332], [0.7114733527908447, -0.7027130767735537], [0.3160779642170538, -0.948733218843107], [-0.14786317380431852, -0.9890078269824328], [-0.5797381977287428, -0.8148028117859125], [-0.8858892112966023, -0.46389686925898094], [-0.9999232575641008, -0.012388663462891447], [-0.8971105228496424, 0.44180619030570545], [-0.5997473287940438, 0.8001894410728057], [-0.17232087571561114, 0.9850408701128116], [0.2924756724298697, 0.9562729636650278], [0.6938449449297637, 0.7201244284117941]]
+    list<vec2> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        float angle = angles[i % 16]
+        vec2 result = [math::sin(angle), math::cos(angle)]
+        results.push(result)
+    }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..OPERATIONS {
+        vec2 error = results[i] - expected[i % 16]
+        if math::abs(error.x) > 0.000002 || math::abs(error.y) > 0.000002 { perf_bad += 1 }
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_small_phases() {
+    list<float> angles = [0.0, 0.008, 0.016, 0.024, 0.032, 0.04, 0.048, 0.056, 0.064, 0.07200000000000001, 0.08, 0.088, 0.096, 0.10400000000000001, 0.112, 0.12]
+    list<vec2> expected = [[0.0, 1.0], [0.007999914666939733, 0.9999680001706663], [0.015999317342071415, 0.9998720027306434], [0.02399769606635429, 0.9997120138237345], [0.03199453894628012, 0.9994880436891754], [0.03998933418663416, 0.9992001066609779], [0.047981570123249925, 0.9988482211670138], [0.05597073525575547, 0.9984324097278344], [0.06395631828030929, 0.99795269895523], [0.07193780812232355, 0.9974091195505261], [0.0799146939691727, 0.9968017063026194], [0.0878864653028853, 0.9961304980857502], [0.09585261193281704, 0.9953955378570153], [0.10381262402830271, 0.9945968726536185], [0.11176599215128519, 0.9937345535898603], [0.11971220728891936, 0.9928086358538663]]
+    list<vec2> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        float angle = angles[i % 16]
+        vec2 result = [math::sin(angle), math::cos(angle)]
+        results.push(result)
+    }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..OPERATIONS {
+        vec2 error = results[i] - expected[i % 16]
+        if math::abs(error.x) > 0.000002 || math::abs(error.y) > 0.000002 { perf_bad += 1 }
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 2
+    for i in 0..2 {
+        int variant = (first + i) % 2
+        if variant == 0 {
+            measure_advancing_phases()
+        } else {
+            measure_small_phases()
+        }
+    }
+}

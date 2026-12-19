@@ -1,0 +1,115 @@
+game "Short-Circuit Patterns for AND and OR"
+
+const int OPERATIONS = 256
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_variant_4_seconds = []
+
+fn predicate(int i) -> bool { return i % 4 == 0 }
+fn counted_predicate(int i, int& observed) -> bool {
+    observed += 1
+    return predicate(i)
+}
+
+fn measure_and_192_rhs_evaluations() {
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        if i < 192 && predicate(i) { hits += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 48) {
+        perf_bad += 1
+    }
+                int observed = 0
+                int replay_hits = 0
+                for i in 0..OPERATIONS {
+                    if i < 192 && counted_predicate(i, &observed) { replay_hits += 1 }
+                }
+                if !(observed == 192 && replay_hits == hits) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_and_64_rhs_evaluations() {
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        if i < 64 && predicate(i) { hits += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 16) {
+        perf_bad += 1
+    }
+                int observed = 0
+                int replay_hits = 0
+                for i in 0..OPERATIONS {
+                    if i < 64 && counted_predicate(i, &observed) { replay_hits += 1 }
+                }
+                if !(observed == 64 && replay_hits == hits) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_or_64_rhs_evaluations() {
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        if i < 192 || predicate(i) { hits += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 208) {
+        perf_bad += 1
+    }
+                int observed = 0
+                int replay_hits = 0
+                for i in 0..OPERATIONS {
+                    if i < 192 || counted_predicate(i, &observed) { replay_hits += 1 }
+                }
+                if !(observed == 64 && replay_hits == hits) {
+        perf_bad += 1
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+fn measure_or_192_rhs_evaluations() {
+    int hits = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        if i < 64 || predicate(i) { hits += 1 }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(hits == 112) {
+        perf_bad += 1
+    }
+                int observed = 0
+                int replay_hits = 0
+                for i in 0..OPERATIONS {
+                    if i < 64 || counted_predicate(i, &observed) { replay_hits += 1 }
+                }
+                if !(observed == 192 && replay_hits == hits) {
+        perf_bad += 1
+    }
+    perf_variant_4_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 4
+    for i in 0..4 {
+        int variant = (first + i) % 4
+        if variant == 0 {
+            measure_and_192_rhs_evaluations()
+        } else if variant == 1 {
+            measure_and_64_rhs_evaluations()
+        } else if variant == 2 {
+            measure_or_64_rhs_evaluations()
+        } else {
+            measure_or_192_rhs_evaluations()
+        }
+    }
+}

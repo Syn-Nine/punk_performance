@@ -1,0 +1,38 @@
+{
+  "id": "8.2.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 8 — Strings and Structured Data",
+    "8.2 Substring Frequency Counting"
+  ],
+  "title": "Overlapping Substring Occurrences",
+  "purpose": "Check all 64 valid starts for a three-character needle, including overlapping hits.",
+  "fixture": "fixtures/8.2.1-overlapping_substring_occurrences.punk",
+  "calls_per_execution": 64,
+  "primary_timing": "Dense overlaps",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Sparse overlaps",
+    "variant_3_seconds": "No matches"
+  }
+}

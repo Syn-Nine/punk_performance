@@ -1,0 +1,60 @@
+{
+  "id": "9.4.2",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 9 — Scalar and Vector Game Math",
+    "9.4 Error and Throughput of Approximations"
+  ],
+  "title": "Trigonometric Lookup and Interpolation",
+  "purpose": "Compare direct sine with 32- and 128-entry tables, with and without interpolation. Report table size and error separately.",
+  "fixture": "fixtures/9.4.2-trigonometric_lookup_and_interpolation.punk",
+  "calls_per_execution": 128,
+  "primary_timing": "Direct sine",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_4_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_5_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "32 entries, nearest lower bin",
+    "variant_3_seconds": "32 entries, interpolated",
+    "variant_4_seconds": "128 entries, nearest lower bin",
+    "variant_5_seconds": "128 entries, interpolated"
+  },
+  "observation_labels": {
+    "error_1_max": "Direct sine maximum absolute error",
+    "table_1_entries": "Direct sine table entries",
+    "error_2_max": "32 entries, nearest lower bin maximum absolute error",
+    "table_2_entries": "32 entries, nearest lower bin table entries",
+    "error_3_max": "32 entries, interpolated maximum absolute error",
+    "table_3_entries": "32 entries, interpolated table entries",
+    "error_4_max": "128 entries, nearest lower bin maximum absolute error",
+    "table_4_entries": "128 entries, nearest lower bin table entries",
+    "error_5_max": "128 entries, interpolated maximum absolute error",
+    "table_5_entries": "128 entries, interpolated table entries"
+  }
+}

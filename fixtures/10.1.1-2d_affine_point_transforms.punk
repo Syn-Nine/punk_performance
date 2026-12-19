@@ -1,0 +1,57 @@
+game "2D Affine Point Transforms"
+
+const int OPERATIONS = 256
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+
+list<vec2> points = [[0,0], [1,2], [4,-3], [-6,1], [8,0], [0,-2], [-3,-3], [1,0]]
+list<vec2> expected = [[5,-2], [3,0], [8,6], [4,-14], [5,14], [7,-2], [8,-8], [5,0]]
+mat<2,2> linear = [0,-1,2,0]
+mat<3,3> homogeneous = [0,-1,5,2,0,-2,0,0,1]
+vec2 offset = [5,-2]
+
+fn measure_homogeneous_matrix() {
+    list<vec2> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        vec2 point = points[i % 8]
+        vec3 input = [point.x, point.y, 1]
+        vec3 output = homogeneous * input
+        vec2 result = [output.x, output.y]
+        results.push(result)
+    }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..OPERATIONS {
+        if results[i] != expected[i % 8] { perf_bad += 1 }
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_linear_matrix_and_offset() {
+    list<vec2> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        vec2 point = points[i % 8]
+        vec2 result = linear * point + offset
+        results.push(result)
+    }
+    float elapsed = chrono::monotonic() - started
+    for i in 0..OPERATIONS {
+        if results[i] != expected[i % 8] { perf_bad += 1 }
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 2
+    for i in 0..2 {
+        int variant = (first + i) % 2
+        if variant == 0 {
+            measure_homogeneous_matrix()
+        } else {
+            measure_linear_matrix_and_offset()
+        }
+    }
+}

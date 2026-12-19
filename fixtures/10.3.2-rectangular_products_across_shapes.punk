@@ -1,0 +1,105 @@
+game "Rectangular Products Across Shapes"
+
+const int OPERATIONS = 32
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_variant_4_seconds = []
+
+fn measure_matrix_product_3_4_2() {
+    mat<4,3,int> a = [-3, 4, 0, 7, 3, -1, 6, 2, -2, 5, 1, -3]
+    mat<2,4,int> b = [-4, -1, 2, 5, 8, -2, 1, 4]
+    mat<2,3,int> result = [0, 0, 0, 0, 0, 0]
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { result = a * b }
+    float elapsed = chrono::monotonic() - started
+    list<int> expected = [27, 51, 36, -12, 23, 13]
+    for r in 0..3 {
+        for c in 0..2 {
+            if result[c,r] != expected[r * 2 + c] { perf_bad += 1 }
+        }
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_scalar_loops_3_4_2() {
+    mat<4,3,int> a = [-3, 4, 0, 7, 3, -1, 6, 2, -2, 5, 1, -3]
+    mat<2,4,int> b = [-4, -1, 2, 5, 8, -2, 1, 4]
+    mat<2,3,int> result = [0, 0, 0, 0, 0, 0]
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        for r in 0..3 {
+            for c in 0..2 {
+                int total = 0
+                for k in 0..4 { total += a[k,r] * b[c,k] }
+                result[c,r] = total
+            }
+        }
+    }
+    float elapsed = chrono::monotonic() - started
+    list<int> expected = [27, 51, 36, -12, 23, 13]
+    for r in 0..3 {
+        for c in 0..2 {
+            if result[c,r] != expected[r * 2 + c] { perf_bad += 1 }
+        }
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_matrix_product_2_3_4() {
+    mat<3,2,int> a = [-3, 4, 0, 7, 3, -1]
+    mat<4,3,int> b = [-4, -1, 2, 5, 8, -2, 1, 4, 7, -3, 0, 3]
+    mat<4,2,int> result = [0, 0, 0, 0, 0, 0, 0, 0]
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { result = a * b }
+    float elapsed = chrono::monotonic() - started
+    list<int> expected = [44, -5, -2, 1, -11, -10, 17, 44]
+    for r in 0..2 {
+        for c in 0..4 {
+            if result[c,r] != expected[r * 4 + c] { perf_bad += 1 }
+        }
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+fn measure_scalar_loops_2_3_4() {
+    mat<3,2,int> a = [-3, 4, 0, 7, 3, -1]
+    mat<4,3,int> b = [-4, -1, 2, 5, 8, -2, 1, 4, 7, -3, 0, 3]
+    mat<4,2,int> result = [0, 0, 0, 0, 0, 0, 0, 0]
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        for r in 0..2 {
+            for c in 0..4 {
+                int total = 0
+                for k in 0..3 { total += a[k,r] * b[c,k] }
+                result[c,r] = total
+            }
+        }
+    }
+    float elapsed = chrono::monotonic() - started
+    list<int> expected = [44, -5, -2, 1, -11, -10, 17, 44]
+    for r in 0..2 {
+        for c in 0..4 {
+            if result[c,r] != expected[r * 4 + c] { perf_bad += 1 }
+        }
+    }
+    perf_variant_4_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 4
+    for i in 0..4 {
+        int variant = (first + i) % 4
+        if variant == 0 {
+            measure_matrix_product_3_4_2()
+        } else if variant == 1 {
+            measure_scalar_loops_3_4_2()
+        } else if variant == 2 {
+            measure_matrix_product_2_3_4()
+        } else {
+            measure_scalar_loops_2_3_4()
+        }
+    }
+}

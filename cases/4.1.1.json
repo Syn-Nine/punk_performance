@@ -1,0 +1,38 @@
+{
+  "id": "4.1.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 4 — Bytecode Execution and Control Flow",
+    "4.1 Nested Loops and Branch Patterns"
+  ],
+  "title": "Flat and Nested Loop Traversal",
+  "purpose": "Visit 256 cells in row-major order with flat indexing and two nested grid shapes.",
+  "fixture": "fixtures/4.1.1-flat_and_nested_loop_traversal.punk",
+  "calls_per_execution": 256,
+  "primary_timing": "8 columns",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "32 columns",
+    "variant_3_seconds": "Flat indexing"
+  }
+}

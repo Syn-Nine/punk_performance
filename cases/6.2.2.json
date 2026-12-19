@@ -1,0 +1,48 @@
+{
+  "id": "6.2.2",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 6 — Collections and Common Algorithms",
+    "6.2 Object Lookup, Insertion, and Iteration"
+  ],
+  "title": "Object Insertion Into Growing Records",
+  "purpose": "Insert the same number of unique integer keys into objects with three initial sizes.",
+  "fixture": "fixtures/6.2.2-object_insertion_into_growing_records.punk",
+  "calls_per_execution": 128,
+  "primary_timing": "128 existing fields",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "0 existing fields",
+    "variant_3_seconds": "32 existing fields"
+  },
+  "allocation_metrics": [
+    "variant_1_allocations",
+    "variant_2_allocations",
+    "variant_3_allocations"
+  ],
+  "allocation_labels": {
+    "variant_1_allocations": "128 existing fields",
+    "variant_2_allocations": "0 existing fields",
+    "variant_3_allocations": "32 existing fields"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "6.2.3",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 6 — Collections and Common Algorithms",
+    "6.2 Object Lookup, Insertion, and Iteration"
+  ],
+  "title": "Object Entry Iteration",
+  "purpose": "Iterate keys and values with equal total visits at two object sizes and an order-independent check.",
+  "fixture": "fixtures/6.2.3-object_entry_iteration.punk",
+  "calls_per_execution": 256,
+  "primary_timing": "128 object entries",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "32 object entries"
+  }
+}

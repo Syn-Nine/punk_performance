@@ -1,0 +1,63 @@
+{
+  "id": "6.2.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 6 — Collections and Common Algorithms",
+    "6.2 Object Lookup, Insertion, and Iteration"
+  ],
+  "title": "Object Field Reads and Membership",
+  "purpose": "Read existing fields by name and runtime key, and measure membership hits and misses at two object sizes.",
+  "fixture": "fixtures/6.2.1-object_field_reads_and_membership.punk",
+  "calls_per_execution": 256,
+  "primary_timing": "Named read, 64 fields",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_4_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_5_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_6_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_7_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_8_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Runtime key, 64 fields",
+    "variant_3_seconds": "Membership hit, 64 fields",
+    "variant_4_seconds": "Membership miss, 64 fields",
+    "variant_5_seconds": "Named read, 8 fields",
+    "variant_6_seconds": "Runtime key, 8 fields",
+    "variant_7_seconds": "Membership hit, 8 fields",
+    "variant_8_seconds": "Membership miss, 8 fields"
+  }
+}

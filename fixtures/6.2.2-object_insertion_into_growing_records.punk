@@ -1,0 +1,76 @@
+game "Object Insertion Into Growing Records"
+
+const int OPERATIONS = 128
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<int> perf_variant_1_allocations = []
+list<int> perf_variant_2_allocations = []
+list<int> perf_variant_3_allocations = []
+
+fn measure_128_existing_fields() {
+    int initial_size = 128
+    obj record = {}
+    for i in 0..initial_size { record.insert(i, i * 3 + 1) }
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { record.insert(initial_size + i, 3 * (initial_size + i) + 1) }
+    float elapsed = chrono::monotonic() - started
+    int requests = perf::allocation_count()
+    if len(obj::keys(record)) != initial_size + OPERATIONS { perf_bad += 1 }
+    for i in 0..(initial_size + OPERATIONS) {
+        if record[i] != 3 * i + 1 { perf_bad += 1 }
+    }
+    perf_seconds.push(elapsed)
+    perf_variant_1_allocations.push(requests)
+}
+
+fn measure_0_existing_fields() {
+    int initial_size = 0
+    obj record = {}
+    for i in 0..initial_size { record.insert(i, i * 3 + 1) }
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { record.insert(initial_size + i, 3 * (initial_size + i) + 1) }
+    float elapsed = chrono::monotonic() - started
+    int requests = perf::allocation_count()
+    if len(obj::keys(record)) != initial_size + OPERATIONS { perf_bad += 1 }
+    for i in 0..(initial_size + OPERATIONS) {
+        if record[i] != 3 * i + 1 { perf_bad += 1 }
+    }
+    perf_variant_2_seconds.push(elapsed)
+    perf_variant_2_allocations.push(requests)
+}
+
+fn measure_32_existing_fields() {
+    int initial_size = 32
+    obj record = {}
+    for i in 0..initial_size { record.insert(i, i * 3 + 1) }
+    perf::allocation_start()
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { record.insert(initial_size + i, 3 * (initial_size + i) + 1) }
+    float elapsed = chrono::monotonic() - started
+    int requests = perf::allocation_count()
+    if len(obj::keys(record)) != initial_size + OPERATIONS { perf_bad += 1 }
+    for i in 0..(initial_size + OPERATIONS) {
+        if record[i] != 3 * i + 1 { perf_bad += 1 }
+    }
+    perf_variant_3_seconds.push(elapsed)
+    perf_variant_3_allocations.push(requests)
+}
+
+update {
+    int first = chrono::ticks() % 3
+    for i in 0..3 {
+        int variant = (first + i) % 3
+        if variant == 0 {
+            measure_128_existing_fields()
+        } else if variant == 1 {
+            measure_0_existing_fields()
+        } else {
+            measure_32_existing_fields()
+        }
+    }
+}

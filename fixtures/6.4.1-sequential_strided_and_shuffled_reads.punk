@@ -1,0 +1,128 @@
+game "Sequential, Strided, and Shuffled Reads"
+
+const int OPERATIONS = 512
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_variant_4_seconds = []
+list<float> perf_variant_5_seconds = []
+list<float> perf_variant_6_seconds = []
+
+fn values(int size) -> list<int> {
+    list<int> items = []
+    for i in 0..size { items.push(i) }
+    return items
+}
+
+fn stream(int size, int mode) -> list<int> {
+    list<int> order = values(size)
+    if mode == 2 {
+        random::srand(425)
+        random::shuffle(&order)
+    }
+    list<int> indices = []
+    for i in 0..OPERATIONS {
+        if mode == 1 { indices.push((i * 17) % size) } else { indices.push(order[i % size]) }
+    }
+    return indices
+}
+
+fn measure_shuffled_512_items() {
+    list<int> items = values(512)
+    list<int> indices = stream(512, 2)
+    int total = 0
+    float started = chrono::monotonic()
+    for index in indices { total += items[index] }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 130816) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_wrapped_stride_512_items() {
+    list<int> items = values(512)
+    list<int> indices = stream(512, 1)
+    int total = 0
+    float started = chrono::monotonic()
+    for index in indices { total += items[index] }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 130816) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_sequential_512_items() {
+    list<int> items = values(512)
+    list<int> indices = stream(512, 0)
+    int total = 0
+    float started = chrono::monotonic()
+    for index in indices { total += items[index] }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 130816) {
+        perf_bad += 1
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+fn measure_shuffled_64_items() {
+    list<int> items = values(64)
+    list<int> indices = stream(64, 2)
+    int total = 0
+    float started = chrono::monotonic()
+    for index in indices { total += items[index] }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 16128) {
+        perf_bad += 1
+    }
+    perf_variant_4_seconds.push(elapsed)
+}
+
+fn measure_wrapped_stride_64_items() {
+    list<int> items = values(64)
+    list<int> indices = stream(64, 1)
+    int total = 0
+    float started = chrono::monotonic()
+    for index in indices { total += items[index] }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 16128) {
+        perf_bad += 1
+    }
+    perf_variant_5_seconds.push(elapsed)
+}
+
+fn measure_sequential_64_items() {
+    list<int> items = values(64)
+    list<int> indices = stream(64, 0)
+    int total = 0
+    float started = chrono::monotonic()
+    for index in indices { total += items[index] }
+    float elapsed = chrono::monotonic() - started
+    if !(total == 16128) {
+        perf_bad += 1
+    }
+    perf_variant_6_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 6
+    for i in 0..6 {
+        int variant = (first + i) % 6
+        if variant == 0 {
+            measure_shuffled_512_items()
+        } else if variant == 1 {
+            measure_wrapped_stride_512_items()
+        } else if variant == 2 {
+            measure_sequential_512_items()
+        } else if variant == 3 {
+            measure_shuffled_64_items()
+        } else if variant == 4 {
+            measure_wrapped_stride_64_items()
+        } else {
+            measure_sequential_64_items()
+        }
+    }
+}

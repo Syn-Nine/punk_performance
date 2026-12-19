@@ -1,0 +1,65 @@
+game "Serializing Nested Records"
+
+const int OPERATIONS = 16
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+
+fn decode_numbers(string text) -> list<int> {
+    list<int> numbers = []
+    for token in str::split(text, ",") {
+        int value = 0
+        if !str::try_as_int(token, &value) { perf_bad += 1 }
+        numbers.push(value)
+    }
+    return numbers
+}
+
+fn decode_record(string line, bool nested) -> obj {
+    list<string> fields = str::split(line, ";")
+    int id = 0
+    if !str::try_as_int(fields[0], &id) { perf_bad += 1 }
+    string quoted = fields[1]
+    string stripped = quoted[1..len(quoted) - 1]
+    string name = str::replace(stripped, "\\\"", "\"")
+    obj record = {int .id = id, string .name = name}
+    if nested {
+        list<list<int>> layers = []
+        for segment in str::split(fields[2], "|") { layers.push(decode_numbers(segment)) }
+        record.insert("rows", layers)
+    } else {
+        record.insert("rows", decode_numbers(fields[2]))
+    }
+    return record
+}
+
+        fn encode_record(obj& record) -> string {
+            string escaped = str::replace(record.name as string, "\"", "\\\"")
+            list<string> segments = []
+            list<list<int>> rows = record.rows as list<list<int>>
+            for row in rows {
+                list<string> fields = []
+                for value in row { fields.push(str::format_int(value)) }
+                segments.push(str::join(fields, ","))
+            }
+            return str::format_int(record.id as int) + ";\"" + escaped + "\";" + str::join(segments, "|")
+        }
+
+fn measure_serialize_nested_records() {
+    obj record = {int .id = 42, string .name = "A\"B", list<list<int>> .rows = [[1, -2, 3], [4, 5, -6]]}
+            list<string> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { results.push(encode_record(&record)) }
+    float elapsed = chrono::monotonic() - started
+    if len(results) != OPERATIONS { perf_bad += 1 }
+    for text in results {
+        if text != "42;\"A\\\"B\";1,-2,3|4,5,-6" { perf_bad += 1 }
+        obj decoded = decode_record(text, true)
+        if decoded.id != record.id || (decoded.name as string) != (record.name as string) || decoded.rows != record.rows { perf_bad += 1 }
+    }
+    perf_seconds.push(elapsed)
+}
+
+update {
+    measure_serialize_nested_records()
+}

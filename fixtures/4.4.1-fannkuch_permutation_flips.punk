@@ -1,0 +1,90 @@
+game "Fannkuch Permutation Flips"
+
+const int OPERATIONS = 32
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+
+fn flip_count(list<int> order) -> int {
+    int flips = 0
+    while order[0] != 1 {
+        int width = order[0]
+        for i in 0..math::div(width, 2) {
+            int other = width - i - 1
+            int held = order[i]
+            order[i] = order[other]
+            order[other] = held
+        }
+        flips += 1
+    }
+    return flips
+}
+
+fn next_permutation(list<int>& order) {
+    int pivot = len(order) - 2
+    while pivot >= 0 && order[pivot] >= order[pivot + 1] { pivot -= 1 }
+    if pivot < 0 { return }
+    int next = len(order) - 1
+    while order[next] <= order[pivot] { next -= 1 }
+    int held = order[pivot]
+    order[pivot] = order[next]
+    order[next] = held
+    int left = pivot + 1
+    int right = len(order) - 1
+    while left < right {
+        held = order[left]
+        order[left] = order[right]
+        order[right] = held
+        left += 1
+        right -= 1
+    }
+}
+
+fn measure_permutation_ranks_64_to_95() {
+    list<int> order = [3, 4, 5, 1, 2]
+    int maximum = 0
+    int checksum = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        int flips = flip_count(order)
+        if flips > maximum { maximum = flips }
+        if i % 2 == 0 { checksum += flips } else { checksum -= flips }
+        next_permutation(&order)
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(maximum == 6 && checksum == -20) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_permutation_ranks_0_to_31() {
+    list<int> order = [1, 2, 3, 4, 5]
+    int maximum = 0
+    int checksum = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS {
+        int flips = flip_count(order)
+        if flips > maximum { maximum = flips }
+        if i % 2 == 0 { checksum += flips } else { checksum -= flips }
+        next_permutation(&order)
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(maximum == 2 && checksum == 0) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 2
+    for i in 0..2 {
+        int variant = (first + i) % 2
+        if variant == 0 {
+            measure_permutation_ranks_64_to_95()
+        } else {
+            measure_permutation_ranks_0_to_31()
+        }
+    }
+}

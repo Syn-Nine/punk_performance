@@ -1,0 +1,51 @@
+game "Square Root Over Positive Input Ranges"
+
+const int OPERATIONS = 512
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+
+fn measure_mixed_magnitudes() {
+    list<float> values = [0.0001, 0.0078125, 0.25, 1.0, 3.25, 19.0, 250.0, 1741.0]
+    list<float> expected = [0.01, 0.08838834764831845, 0.5, 1.0, 1.8027756377319946, 4.358898943540674, 15.811388300841896, 41.72529209005013]
+    float total = 0.0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { total += math::sqrt(values[i % 8]) }
+    float elapsed = chrono::monotonic() - started
+    if math::abs(total - 4178.991572468033) > 0.012536974717 { perf_bad += 1 }
+    for i in 0..8 {
+        float actual = math::sqrt(values[i % 8])
+        if math::abs(actual - expected[i]) > 0.000001 * (1.0 + expected[i]) { perf_bad += 1 }
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_game_scale_magnitudes() {
+    list<float> values = [0.5, 1.0, 2.5, 3.0, 7.0, 11.0, 21.0, 61.0]
+    list<float> expected = [
+        0.7071067811865476, 1.0, 1.5811388300841898, 1.7320508075688772, 2.6457513110645907, 3.3166247903554, 4.58257569495584, 7.810249675906654
+    ]
+    float total = 0.0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { total += math::sqrt(values[i % 8]) }
+    float elapsed = chrono::monotonic() - started
+    if math::abs(total - 1496.031865031814) > 0.004488095595 { perf_bad += 1 }
+    for i in 0..8 {
+        float actual = math::sqrt(values[i % 8])
+        if math::abs(actual - expected[i]) > 0.000001 * (1.0 + expected[i]) { perf_bad += 1 }
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 2
+    for i in 0..2 {
+        int variant = (first + i) % 2
+        if variant == 0 {
+            measure_mixed_magnitudes()
+        } else {
+            measure_game_scale_magnitudes()
+        }
+    }
+}

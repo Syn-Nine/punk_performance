@@ -1,0 +1,26 @@
+{
+  "id": "8.3.2",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 8 — Strings and Structured Data",
+    "8.3 Parsing and Serializing Nested Records"
+  ],
+  "title": "Serializing Nested Records",
+  "purpose": "Serialize nested records in ID, quoted name, and row order. Verify exact bytes and parsing round trips outside timing.",
+  "fixture": "fixtures/8.3.2-serializing_nested_records.punk",
+  "calls_per_execution": 16,
+  "primary_timing": "Serialize nested records",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    }
+  ]
+}

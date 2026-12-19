@@ -1,0 +1,68 @@
+game "Recursive and Iterative Tree Traversal"
+
+const int OPERATIONS = 127
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+
+fn make_values() -> list<int> {
+    list<int> items = []
+    for i in 0..OPERATIONS { items.push(i * 3 + 1) }
+    return items
+}
+
+list<int> values = make_values()
+
+fn walk(int node, int& hash, int& visits) {
+    hash = (hash * 31 + values[node]) % 65521
+    visits += 1
+    int right = node * 2 + 2
+    if right - 1 < OPERATIONS { walk(right - 1, &hash, &visits) }
+    if right < OPERATIONS { walk(right, &hash, &visits) }
+}
+
+fn measure_recursive_preorder() {
+    int hash = 0
+    int visits = 0
+    float started = chrono::monotonic()
+    walk(0, &hash, &visits)
+    float elapsed = chrono::monotonic() - started
+    if !(visits == OPERATIONS && hash == 54262) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_explicit_stack_preorder() {
+    int hash = 0
+    int visits = 0
+    list<int> stack = [0]
+    float started = chrono::monotonic()
+    while len(stack) > 0 {
+        int node = stack[len(stack) - 1]
+        stack.pop()
+        hash = (hash * 31 + values[node]) % 65521
+        visits += 1
+        int right = 2 * node + 2
+        if right < OPERATIONS { stack.push(right) }
+        if right - 1 < OPERATIONS { stack.push(right - 1) }
+    }
+    float elapsed = chrono::monotonic() - started
+    if !(visits == OPERATIONS && hash == 54262) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 2
+    for i in 0..2 {
+        int variant = (first + i) % 2
+        if variant == 0 {
+            measure_recursive_preorder()
+        } else {
+            measure_explicit_stack_preorder()
+        }
+    }
+}

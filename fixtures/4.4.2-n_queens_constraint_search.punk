@@ -1,0 +1,95 @@
+game "N-Queens Constraint Search"
+
+const int OPERATIONS = 1
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_variant_4_seconds = []
+
+fn search(int row, int size, list<int>& columns, int& visits) -> int {
+    visits += 1
+    if row == size { return 1 }
+    int total = 0
+    for column in 0..size {
+        bool available = true
+        for previous in 0..row {
+            int offset = columns[previous] - column
+            int distance = row - previous
+            if offset == 0 || offset == distance || offset == -distance {
+                available = false
+                break
+            }
+        }
+        if available {
+            columns[row] = column
+            total += search(row + 1, size, &columns, &visits)
+        }
+    }
+    return total
+}
+
+fn measure_6_queens_from_column_1() {
+    list<int> columns = [1, 0, 0, 0, 0, 0]
+    int visits = 0
+    float started = chrono::monotonic()
+    int solutions = search(1, 6, &columns, &visits)
+    float elapsed = chrono::monotonic() - started
+    if !(solutions == 1 && visits == 29) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_6_queens_from_column_0() {
+    list<int> columns = [0, 0, 0, 0, 0, 0]
+    int visits = 0
+    float started = chrono::monotonic()
+    int solutions = search(1, 6, &columns, &visits)
+    float elapsed = chrono::monotonic() - started
+    if !(solutions == 0 && visits == 22) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_5_queens_from_column_0() {
+    list<int> columns = [0, 0, 0, 0, 0, 0]
+    int visits = 0
+    float started = chrono::monotonic()
+    int solutions = search(1, 5, &columns, &visits)
+    float elapsed = chrono::monotonic() - started
+    if !(solutions == 2 && visits == 11) {
+        perf_bad += 1
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+fn measure_5_queens_from_column_2() {
+    list<int> columns = [2, 0, 0, 0, 0, 0]
+    int visits = 0
+    float started = chrono::monotonic()
+    int solutions = search(1, 5, &columns, &visits)
+    float elapsed = chrono::monotonic() - started
+    if !(solutions == 2 && visits == 9) {
+        perf_bad += 1
+    }
+    perf_variant_4_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 4
+    for i in 0..4 {
+        int variant = (first + i) % 4
+        if variant == 0 {
+            measure_6_queens_from_column_1()
+        } else if variant == 1 {
+            measure_6_queens_from_column_0()
+        } else if variant == 2 {
+            measure_5_queens_from_column_0()
+        } else {
+            measure_5_queens_from_column_2()
+        }
+    }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "10.3.2",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 10 — Matrices and Transforms",
+    "10.3 Dense Matrix Multiplication"
+  ],
+  "title": "Rectangular Products Across Shapes",
+  "purpose": "Compare the built-in matrix operator and explicit scalar loops across fixed shapes. Verify every result entry against an independent exact-integer reference.",
+  "fixture": "fixtures/10.3.2-rectangular_products_across_shapes.punk",
+  "calls_per_execution": 32,
+  "primary_timing": "Matrix product 3×4×2",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_4_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Scalar loops 3×4×2",
+    "variant_3_seconds": "Matrix product 2×3×4",
+    "variant_4_seconds": "Scalar loops 2×3×4"
+  }
+}

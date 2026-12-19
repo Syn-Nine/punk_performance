@@ -1,0 +1,33 @@
+{
+  "id": "9.1.2",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 9 — Scalar and Vector Game Math",
+    "9.1 Square Root and Inverse Square Root"
+  ],
+  "title": "Reciprocal Square Root for Scaling",
+  "purpose": "Reduce reciprocal square roots over two positive input ranges. Verify results against precomputed double-precision reference values.",
+  "fixture": "fixtures/9.1.2-reciprocal_square_root_for_scaling.punk",
+  "calls_per_execution": 512,
+  "primary_timing": "Mixed magnitudes",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Game-scale magnitudes"
+  }
+}

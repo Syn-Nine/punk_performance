@@ -1,0 +1,41 @@
+{
+  "id": "6.1.3",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 6 — Collections and Common Algorithms",
+    "6.1 List Traversal, Search, and Growth"
+  ],
+  "title": "Append and Capacity Growth",
+  "purpose": "Append 512 integers to fresh and previously filled lists. Allocation counts reveal whether emptied storage is reused.",
+  "fixture": "fixtures/6.1.3-append_and_capacity_growth.punk",
+  "calls_per_execution": 512,
+  "primary_timing": "Fresh list",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Emptied list"
+  },
+  "allocation_metrics": [
+    "variant_1_allocations",
+    "variant_2_allocations"
+  ],
+  "allocation_labels": {
+    "variant_1_allocations": "Fresh list",
+    "variant_2_allocations": "Emptied list"
+  }
+}

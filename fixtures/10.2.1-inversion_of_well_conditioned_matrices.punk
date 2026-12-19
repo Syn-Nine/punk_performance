@@ -1,0 +1,140 @@
+game "Inversion of Well-Conditioned Matrices"
+
+const int OPERATIONS = 8
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_residual_1 = []
+list<float> perf_residual_2 = []
+list<float> perf_residual_3 = []
+
+// Flat row-major scratch storage for pivoted Gauss–Jordan inversion.
+fn invert(list<float> source, int width) -> list<float> {
+    list<float> result = []
+    for i in 0..width {
+        for j in 0..width {
+            if i == j { result.push(1.0) } else { result.push(0.0) }
+        }
+    }
+    for lead in 0..width {
+        int pivot = lead
+        for r in (lead + 1)..width {
+            if math::abs(source[r * width + lead]) > math::abs(source[pivot * width + lead]) { pivot = r }
+        }
+        if pivot != lead {
+            for c in 0..width {
+                int a = lead * width + c
+                int b = pivot * width + c
+                float value = source[a]
+                source[a] = source[b]
+                source[b] = value
+                value = result[a]
+                result[a] = result[b]
+                result[b] = value
+            }
+        }
+        float divisor = source[lead * width + lead]
+        for c in 0..width {
+            int i = lead * width + c
+            source[i] = source[i] / divisor
+            result[i] = result[i] / divisor
+        }
+        for r in 0..width {
+            if r != lead {
+                float factor = source[r * width + lead]
+                for c in 0..width {
+                    int i = r * width + c
+                    int j = lead * width + c
+                    source[i] -= factor * source[j]
+                    result[i] -= factor * result[j]
+                }
+            }
+        }
+    }
+    return result
+}
+
+fn residual(list<float>& a, list<float>& inverse, int width) -> float {
+    float largest = 0.0
+    for r in 0..width {
+        for c in 0..width {
+            float value = 0.0
+            for k in 0..width { value += a[r * width + k] * inverse[k * width + c] }
+            if r == c { value -= 1.0 }
+            float error = math::abs(value)
+            if !(error >= 0.0) { perf_bad += 1 }
+            if error > largest { largest = error }
+        }
+    }
+    return largest
+}
+
+fn measure_4_4() {
+    list<float> matrix = [5, 1, 0, 1, 1, 6, 1, 0, 0, 1, 8, 2, 1, 0, 2, 6]
+    list<list<float>> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { results.push(invert(matrix, 4)) }
+    float elapsed = chrono::monotonic() - started
+    float largest = 0.0
+    for i in 0..OPERATIONS {
+        list<float> inverse = results[i]
+        float error = residual(&matrix, &inverse, 4)
+        if !(error >= 0.0) { perf_bad += 1 }
+    if error > largest { largest = error }
+    }
+    if largest > 0.00005 { perf_bad += 1 }
+    perf_residual_1.push(largest)
+    perf_seconds.push(elapsed)
+}
+
+fn measure_3_3() {
+    list<float> matrix = [4, 1, 1, 1, 5, 1, 2, 0, 4]
+    list<list<float>> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { results.push(invert(matrix, 3)) }
+    float elapsed = chrono::monotonic() - started
+    float largest = 0.0
+    for i in 0..OPERATIONS {
+        list<float> inverse = results[i]
+        float error = residual(&matrix, &inverse, 3)
+        if !(error >= 0.0) { perf_bad += 1 }
+    if error > largest { largest = error }
+    }
+    if largest > 0.00005 { perf_bad += 1 }
+    perf_residual_2.push(largest)
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_2_2() {
+    list<float> matrix = [3, 1, 1, 4]
+    list<list<float>> results = []
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { results.push(invert(matrix, 2)) }
+    float elapsed = chrono::monotonic() - started
+    float largest = 0.0
+    for i in 0..OPERATIONS {
+        list<float> inverse = results[i]
+        float error = residual(&matrix, &inverse, 2)
+        if !(error >= 0.0) { perf_bad += 1 }
+    if error > largest { largest = error }
+    }
+    if largest > 0.00005 { perf_bad += 1 }
+    perf_residual_3.push(largest)
+    perf_variant_3_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 3
+    for i in 0..3 {
+        int variant = (first + i) % 3
+        if variant == 0 {
+            measure_4_4()
+        } else if variant == 1 {
+            measure_3_3()
+        } else {
+            measure_2_2()
+        }
+    }
+}

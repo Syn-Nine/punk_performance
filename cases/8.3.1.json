@@ -1,0 +1,38 @@
+{
+  "id": "8.3.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 8 — Strings and Structured Data",
+    "8.3 Parsing and Serializing Nested Records"
+  ],
+  "title": "Parsing Nested Records",
+  "purpose": "Parse four batches per execution, varying record count and nesting separately with a fixed ASCII record grammar.",
+  "fixture": "fixtures/8.3.1-parsing_nested_records.punk",
+  "calls_per_execution": 4,
+  "primary_timing": "16 records, nested rows",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "8 records, nested rows",
+    "variant_3_seconds": "16 records, flat rows"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "9.2.3",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 9 — Scalar and Vector Game Math",
+    "9.2 Distances, Normalization, Dot Products, and Cross Products"
+  ],
+  "title": "Dot and Cross Product Throughput",
+  "purpose": "Time dot and cross products separately on deterministic pairs that include parallel vectors and reversed operands.",
+  "fixture": "fixtures/9.2.3-dot_and_cross_product_throughput.punk",
+  "calls_per_execution": 512,
+  "primary_timing": "Cross products",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Dot products"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "8.1.1",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 8 — Strings and Structured Data",
+    "8.1 String Search, Formatting, and Numeric Conversion"
+  ],
+  "title": "String Search by Length and Match Position",
+  "purpose": "Search 24- and 192-character ASCII inputs using one needle, with early, late, and absent matches.",
+  "fixture": "fixtures/8.1.1-string_search_by_length_and_match_position.punk",
+  "calls_per_execution": 512,
+  "primary_timing": "Miss, 192 characters",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_4_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_5_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_6_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Late match, 192 characters",
+    "variant_3_seconds": "Early match, 192 characters",
+    "variant_4_seconds": "Miss, 24 characters",
+    "variant_5_seconds": "Late match, 24 characters",
+    "variant_6_seconds": "Early match, 24 characters"
+  }
+}

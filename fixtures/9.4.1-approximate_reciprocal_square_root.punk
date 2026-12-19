@@ -1,0 +1,152 @@
+game "Approximate Reciprocal Square Root"
+
+const int OPERATIONS = 128
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_variant_4_seconds = []
+list<float> perf_error_1_max = []
+list<float> perf_error_1_p90 = []
+list<float> perf_error_2_max = []
+list<float> perf_error_2_p90 = []
+list<float> perf_error_3_max = []
+list<float> perf_error_3_p90 = []
+list<float> perf_error_4_max = []
+list<float> perf_error_4_p90 = []
+
+list<float> inputs = [
+    0.5, 0.5078125, 0.515625, 0.5234375, 0.53125, 0.5390625, 0.546875, 0.5546875,
+    0.5625, 0.5703125, 0.578125, 0.5859375, 0.59375, 0.6015625, 0.609375, 0.6171875,
+    0.625, 0.6328125, 0.640625, 0.6484375, 0.65625, 0.6640625, 0.671875, 0.6796875,
+    0.6875, 0.6953125, 0.703125, 0.7109375, 0.71875, 0.7265625, 0.734375, 0.7421875,
+    0.75, 0.7578125, 0.765625, 0.7734375, 0.78125, 0.7890625, 0.796875, 0.8046875,
+    0.8125, 0.8203125, 0.828125, 0.8359375, 0.84375, 0.8515625, 0.859375, 0.8671875,
+    0.875, 0.8828125, 0.890625, 0.8984375, 0.90625, 0.9140625, 0.921875, 0.9296875,
+    0.9375, 0.9453125, 0.953125, 0.9609375, 0.96875, 0.9765625, 0.984375, 0.9921875,
+    1.0, 1.0078125, 1.015625, 1.0234375, 1.03125, 1.0390625, 1.046875, 1.0546875,
+    1.0625, 1.0703125, 1.078125, 1.0859375, 1.09375, 1.1015625, 1.109375, 1.1171875,
+    1.125, 1.1328125, 1.140625, 1.1484375, 1.15625, 1.1640625, 1.171875, 1.1796875,
+    1.1875, 1.1953125, 1.203125, 1.2109375, 1.21875, 1.2265625, 1.234375, 1.2421875,
+    1.25, 1.2578125, 1.265625, 1.2734375, 1.28125, 1.2890625, 1.296875, 1.3046875,
+    1.3125, 1.3203125, 1.328125, 1.3359375, 1.34375, 1.3515625, 1.359375, 1.3671875,
+    1.375, 1.3828125, 1.390625, 1.3984375, 1.40625, 1.4140625, 1.421875, 1.4296875,
+    1.4375, 1.4453125, 1.453125, 1.4609375, 1.46875, 1.4765625, 1.484375, 1.4921875
+]
+list<float> expected = [
+    1.414213562373095, 1.403292830891247, 1.3926212476455828, 1.3821894809301762, 1.3719886811400706, 1.3620104492139977, 1.3522468075656264, 1.3426901732747025,
+    1.3333333333333333, 1.3241694217637887, 1.3151918984428583, 1.3063945294843617, 1.2977713690461004, 1.2893167424406085, 1.281025230440697, 1.272891654681168,
+    1.2649110640673518, 1.2570787221094177, 1.2493900951088486, 1.2418408411301325, 1.2344267996967353, 1.2271439821557926, 1.2199885626608373, 1.2129568697262454,
+    1.2060453783110545, 1.1992507023933783, 1.1925695879998879, 1.1859989066577619, 1.179535649239177, 1.1731769201708264, 1.1669199319831565, 1.1607620001760186,
+    1.1547005383792517, 1.148733053788381, 1.1428571428571428, 1.1370704872299224, 1.131370849898476, 1.125756071568467, 1.1202240672224077, 1.1147728228665883,
+    1.1094003924504583, 1.1041048949477668, 1.0988845115895123, 1.0937374832394613, 1.0886621079036347, 1.0836567383657543, 1.0787197799411874, 1.0738496883424389,
+    1.0690449676496976, 1.0643041683803829, 1.059625885652035, 1.0550087574332592, 1.0504514628777804, 1.0459527207369814, 1.041511287846591, 1.037125957683463,
+    1.0327955589886444, 1.02851895445316, 1.0242950394631678, 1.0201227409013411, 1.016001016001524, 1.0119288512538813, 1.0079052613579391, 1.0039292882210538,
+    1.0, 0.9961164901835046, 0.9922778767136677, 0.9884833011443447, 0.9847319278346618, 0.9810229431759453, 0.9773555548504418, 0.9737289911202953,
+    0.9701425001453319, 0.9665953493282832, 0.9630868246861536, 0.9596162302465076, 0.9561828874675149, 0.9527861346806619, 0.9494253265550826, 0.9460998335825321,
+    0.9428090415820635, 0.9395523512235255, 0.9363291775690445, 0.9331389496316869, 0.9299811099505543, 0.9268551141815876, 0.9237604307034011, 0.9206965402374976,
+    0.917662935482247, 0.9146591207600472, 0.9116846116771036, 0.9087389347953037, 0.9058216273156765, 0.9029322367729605, 0.9000703207408192, 0.8972354465472709,
+    0.8944271909999159, 0.8916451401205645, 0.8888888888888888, 0.886158040994738, 0.8834522085987723, 0.8807710121010885, 0.8781140799175228, 0.8754810482633324,
+    0.8728715609439696, 0.8702852691526739, 0.8677218312746247, 0.8651809126974003, 0.8626621856275073, 0.8601653289127525, 0.8576900278702358, 0.8552359741197579,
+    0.8528028654224417, 0.8503904055243743, 0.847998304005088, 0.8456262761307038, 0.8432740427115678, 0.8409413299642188, 0.8386278693775346, 0.8363333975829067,
+    0.8340576562282991, 0.8318003918560583, 0.8295613557843402, 0.8273403039920306, 0.8251369970070347, 0.8229511997978235, 0.8207826816681233, 0.8186312161546413
+]
+
+fn estimate(float input, int refinements) -> float {
+    float result = 1.5 - 0.5 * input
+    for i in 0..refinements { result = result * (1.5 - 0.5 * input * result * result) }
+    return result
+}
+
+fn measure_exact_form() {
+    list<float> results = []
+    float started = chrono::monotonic()
+    for input in inputs { results.push(1.0 / math::sqrt(input)) }
+    float elapsed = chrono::monotonic() - started
+    list<float> errors = []
+    for i in 0..OPERATIONS {
+        float error = math::abs(results[i] - expected[i]) / expected[i]
+        if !(error >= 0.0) { perf_bad += 1 }
+        errors.push(error)
+    }
+    errors.sort()
+    float largest = errors[OPERATIONS - 1]
+    if !(largest <= 0.000002000) { perf_bad += 1 }
+    perf_error_1_max.push(largest)
+    perf_error_1_p90.push(errors[115])
+    perf_seconds.push(elapsed)
+}
+
+fn measure_linear_seed() {
+    list<float> results = []
+    float started = chrono::monotonic()
+    for input in inputs { results.push(1.5 - 0.5 * input) }
+    float elapsed = chrono::monotonic() - started
+    list<float> errors = []
+    for i in 0..OPERATIONS {
+        float error = math::abs(results[i] - expected[i]) / expected[i]
+        if !(error >= 0.0) { perf_bad += 1 }
+        errors.push(error)
+    }
+    errors.sort()
+    float largest = errors[OPERATIONS - 1]
+    if !(largest <= 0.130000000) { perf_bad += 1 }
+    perf_error_2_max.push(largest)
+    perf_error_2_p90.push(errors[115])
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_one_newton_step() {
+    list<float> results = []
+    float started = chrono::monotonic()
+    for input in inputs { results.push(estimate(input, 1)) }
+    float elapsed = chrono::monotonic() - started
+    list<float> errors = []
+    for i in 0..OPERATIONS {
+        float error = math::abs(results[i] - expected[i]) / expected[i]
+        if !(error >= 0.0) { perf_bad += 1 }
+        errors.push(error)
+    }
+    errors.sort()
+    float largest = errors[OPERATIONS - 1]
+    if !(largest <= 0.025000000) { perf_bad += 1 }
+    perf_error_3_max.push(largest)
+    perf_error_3_p90.push(errors[115])
+    perf_variant_3_seconds.push(elapsed)
+}
+
+fn measure_two_newton_steps() {
+    list<float> results = []
+    float started = chrono::monotonic()
+    for input in inputs { results.push(estimate(input, 2)) }
+    float elapsed = chrono::monotonic() - started
+    list<float> errors = []
+    for i in 0..OPERATIONS {
+        float error = math::abs(results[i] - expected[i]) / expected[i]
+        if !(error >= 0.0) { perf_bad += 1 }
+        errors.push(error)
+    }
+    errors.sort()
+    float largest = errors[OPERATIONS - 1]
+    if !(largest <= 0.001000000) { perf_bad += 1 }
+    perf_error_4_max.push(largest)
+    perf_error_4_p90.push(errors[115])
+    perf_variant_4_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 4
+    for i in 0..4 {
+        int variant = (first + i) % 4
+        if variant == 0 {
+            measure_exact_form()
+        } else if variant == 1 {
+            measure_linear_seed()
+        } else if variant == 2 {
+            measure_one_newton_step()
+        } else {
+            measure_two_newton_steps()
+        }
+    }
+}

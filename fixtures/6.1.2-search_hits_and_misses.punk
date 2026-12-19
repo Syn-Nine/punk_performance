@@ -1,0 +1,76 @@
+game "Search Hits and Misses"
+
+const int OPERATIONS = 128
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_variant_4_seconds = []
+
+fn make_list() -> list<int> {
+    list<int> items = []
+    for i in 0..128 { items.push(i) }
+    return items
+}
+list<int> values = make_list()
+
+fn measure_miss() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { total += list::find(values, -1) }
+    float elapsed = chrono::monotonic() - started
+    if !(total == OPERATIONS * (-1)) {
+        perf_bad += 1
+    }
+    perf_seconds.push(elapsed)
+}
+
+fn measure_early_hit() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { total += list::find(values, 2) }
+    float elapsed = chrono::monotonic() - started
+    if !(total == OPERATIONS * (2)) {
+        perf_bad += 1
+    }
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_middle_hit() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { total += list::find(values, 64) }
+    float elapsed = chrono::monotonic() - started
+    if !(total == OPERATIONS * (64)) {
+        perf_bad += 1
+    }
+    perf_variant_3_seconds.push(elapsed)
+}
+
+fn measure_late_hit() {
+    int total = 0
+    float started = chrono::monotonic()
+    for i in 0..OPERATIONS { total += list::find(values, 127) }
+    float elapsed = chrono::monotonic() - started
+    if !(total == OPERATIONS * (127)) {
+        perf_bad += 1
+    }
+    perf_variant_4_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 4
+    for i in 0..4 {
+        int variant = (first + i) % 4
+        if variant == 0 {
+            measure_miss()
+        } else if variant == 1 {
+            measure_early_hit()
+        } else if variant == 2 {
+            measure_middle_hit()
+        } else {
+            measure_late_hit()
+        }
+    }
+}

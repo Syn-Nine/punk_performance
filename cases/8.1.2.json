@@ -1,0 +1,41 @@
+{
+  "id": "8.1.2",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 8 — Strings and Structured Data",
+    "8.1 String Search, Formatting, and Numeric Conversion"
+  ],
+  "title": "Integer and Float Formatting",
+  "purpose": "Format integers at width four and finite floats at two decimal places. Check every produced string.",
+  "fixture": "fixtures/8.1.2-integer_and_float_formatting.punk",
+  "calls_per_execution": 256,
+  "primary_timing": "Float formatting",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Int formatting"
+  },
+  "allocation_metrics": [
+    "variant_1_allocations",
+    "variant_2_allocations"
+  ],
+  "allocation_labels": {
+    "variant_1_allocations": "Float formatting",
+    "variant_2_allocations": "Int formatting"
+  }
+}

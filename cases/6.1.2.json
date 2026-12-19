@@ -1,0 +1,43 @@
+{
+  "id": "6.1.2",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 6 — Collections and Common Algorithms",
+    "6.1 List Traversal, Search, and Growth"
+  ],
+  "title": "Search Hits and Misses",
+  "purpose": "Search a 128-item typed list for matches at three positions and an absent target.",
+  "fixture": "fixtures/6.1.2-search_hits_and_misses.punk",
+  "calls_per_execution": 128,
+  "primary_timing": "Miss",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_4_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Early hit",
+    "variant_3_seconds": "Middle hit",
+    "variant_4_seconds": "Late hit"
+  }
+}

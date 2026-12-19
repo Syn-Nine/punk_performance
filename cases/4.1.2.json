@@ -1,0 +1,38 @@
+{
+  "id": "4.1.2",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 4 — Bytecode Execution and Control Flow",
+    "4.1 Nested Loops and Branch Patterns"
+  ],
+  "title": "Predictable and Mixed Branch Streams",
+  "purpose": "Compare equal branch outcomes in grouped, alternating, and seeded shuffled streams.",
+  "fixture": "fixtures/4.1.2-predictable_and_mixed_branch_streams.punk",
+  "calls_per_execution": 256,
+  "primary_timing": "Shuffled flags",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Grouped flags",
+    "variant_3_seconds": "Alternating flags"
+  }
+}

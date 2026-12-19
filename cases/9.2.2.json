@@ -1,0 +1,33 @@
+{
+  "id": "9.2.2",
+  "section_path": [
+    "Part 3 — Numerical Workloads",
+    "Chapter 9 — Scalar and Vector Game Math",
+    "9.2 Distances, Normalization, Dot Products, and Cross Products"
+  ],
+  "title": "Vector Normalization",
+  "purpose": "Normalize two sets of vectors with different magnitudes, using zero-in, zero-out as the explicit zero-vector policy.",
+  "fixture": "fixtures/9.2.2-vector_normalization.punk",
+  "calls_per_execution": 510,
+  "primary_timing": "Mixed magnitudes",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Unit-scale inputs"
+  }
+}

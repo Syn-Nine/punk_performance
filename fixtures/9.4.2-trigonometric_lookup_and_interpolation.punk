@@ -1,0 +1,181 @@
+game "Trigonometric Lookup and Interpolation"
+
+const int OPERATIONS = 128
+int perf_calls = OPERATIONS
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_variant_2_seconds = []
+list<float> perf_variant_3_seconds = []
+list<float> perf_variant_4_seconds = []
+list<float> perf_variant_5_seconds = []
+list<float> perf_error_1_max = []
+list<float> perf_table_1_entries = []
+list<float> perf_error_2_max = []
+list<float> perf_table_2_entries = []
+list<float> perf_error_3_max = []
+list<float> perf_table_3_entries = []
+list<float> perf_error_4_max = []
+list<float> perf_table_4_entries = []
+list<float> perf_error_5_max = []
+list<float> perf_table_5_entries = []
+
+const float TAU = 6.283185307179586
+list<float> phases = [
+    0.0014396887159533074, 0.20766536964980545, 0.4138910505836576, 0.6201167315175098, 0.8263424124513619, 0.032568093385214006, 0.23879377431906615, 0.4450194552529183,
+    0.6512451361867705, 0.8574708171206226, 0.0636964980544747, 0.2699221789883269, 0.476147859922179, 0.6823735408560312, 0.8885992217898833, 0.09482490272373541,
+    0.3010505836575876, 0.5072762645914397, 0.7135019455252919, 0.919727626459144, 0.1259533073929961, 0.3321789883268483, 0.5384046692607004, 0.7446303501945526,
+    0.9508560311284047, 0.1570817120622568, 0.363307392996109, 0.5695330739299611, 0.7757587548638133, 0.9819844357976654, 0.1882101167315175, 0.3944357976653697,
+    0.6006614785992218, 0.806887159533074, 0.01311284046692607, 0.2193385214007782, 0.4255642023346304, 0.6317898832684825, 0.8380155642023347, 0.04424124513618677,
+    0.25046692607003895, 0.4566926070038911, 0.6629182879377432, 0.8691439688715954, 0.07536964980544747, 0.28159533073929965, 0.4878210116731518, 0.6940466926070039,
+    0.9002723735408561, 0.10649805447470817, 0.31272373540856035, 0.5189494163424124, 0.7251750972762646, 0.9314007782101168, 0.13762645914396887, 0.34385214007782106,
+    0.5500778210116731, 0.7563035019455253, 0.9625291828793775, 0.16875486381322957, 0.37498054474708176, 0.5812062256809338, 0.787431906614786, 0.9936575875486382,
+    0.19988326848249027, 0.40610894941634246, 0.6123346303501945, 0.8185603112840467, 0.024785992217898834, 0.23101167315175097, 0.43723735408560316, 0.6434630350194552,
+    0.8496887159533074, 0.05591439688715953, 0.2621400778210117, 0.4683657587548638, 0.6745914396887159, 0.8808171206225681, 0.08704280155642023, 0.2932684824902724,
+    0.4994941634241245, 0.7057198443579766, 0.9119455252918288, 0.11817120622568093, 0.3243968871595331, 0.5306225680933853, 0.7368482490272373, 0.9430739299610895,
+    0.14929961089494162, 0.3555252918287938, 0.561750972762646, 0.767976653696498, 0.9742023346303502, 0.18042801556420232, 0.3866536964980545, 0.5928793774319067,
+    0.7991050583657587, 0.005330739299610895, 0.21155642023346302, 0.4177821011673152, 0.6240077821011674, 0.8302334630350194, 0.036459143968871593, 0.24268482490272372,
+    0.4489105058365759, 0.6551361867704281, 0.8613618677042801, 0.0675875486381323, 0.27381322957198445, 0.4800389105058366, 0.6862645914396888, 0.8924902723735408,
+    0.098715953307393, 0.30494163424124515, 0.5111673151750973, 0.7173929961089495, 0.9236186770428015, 0.1298443579766537, 0.33607003891050585, 0.542295719844358,
+    0.7485214007782102, 0.9547470817120622, 0.1609727626459144, 0.36719844357976655, 0.5734241245136187, 0.7796498054474709, 0.9858754863813229, 0.1921011673151751
+]
+list<float> expected = [
+    0.009045707621871622, 0.9648310745356896, 0.5150264325344247, -0.6850815807030319, -0.8871456352181437, 0.2032062307586601, 0.9975221840850365, 0.3386229035469542,
+    -0.8135906809945164, -0.7805450396112423, 0.389618111916245, 0.9921758661306561, 0.14930703601677392, -0.9110760135545362, -0.6441807697409574, 0.5611731097657693,
+    0.9489959859948904, -0.04570219417630654, -0.9738202763229583, -0.48325265585873034, 0.7113295043357728, 0.8696290750396364, -0.2389687123520728, -0.9994309106335133,
+    -0.3038971945385401, 0.8343615452982908, 0.7571015452784013, -0.4231228967704816, -0.9869313340487831, -0.11295355233348288, 0.9255777857728307, 0.615704286501664,
+    -0.5911425963946132, -0.936798179315141, 0.08229722471701635, 0.9814999761629738, 0.4508290464477256, -0.7366208989315712, -0.8509431194451162, 0.27440985128938544,
+    0.9999956964616743, 0.2687628331558753, -0.8540104386441321, -0.7326399719715283, 0.45605870573592205, 0.9803596695019524, 0.07644817933311061, -0.9388349280093176,
+    -0.5863998620275152, 0.6203171700401228, 0.9233406545233099, -0.11878158968766032, -0.9878598471174502, -0.41779920452282227, 0.7609217550009175, 0.8311128955507793,
+    -0.30948198965919493, -0.9992157820986398, -0.2332670647847501, 0.8725109390476922, 0.7071932133144843, -0.488381249833354, -0.972469709446767, -0.03984000600896768,
+    0.9508296133055775, 0.5563069021532887, -0.648657599478706, -0.9086415080334362, 0.15510622834455334, 0.992891337029895, 0.38420754550991376, -0.7841993950373793,
+    -0.8101650691772453, 0.34413796574736844, 0.9970922162999163, 0.19745762079709528, -0.8898381687754796, -0.6807954877157617, 0.5200470647445, 0.9632720635596806,
+    0.003178259590573585, -0.961545712336586, -0.5254658730620291, 0.6761257751654727, 0.8927205058756792, -0.19122229472893673, -0.9965876800257433, -0.35009924031369377,
+    0.8064225174592426, 0.7881278089918685, -0.3783311774556795, -0.9936278546371284, -0.16138265436631494, 0.9059688277980937, 0.653482292354784, -0.5510135692587443,
+    -0.952779099970103, 0.033487760652492225, 0.9709688150999135, 0.4939182468699284, -0.7026847604803667, -0.8755990571168191, 0.22708122335043485, 0.9989439056104713,
+    0.3155201545760634, -0.8275612387009319, -0.7650307486301634, 0.4120156449679302, 0.9888273556581146, 0.1250906757154324, -0.920881225121915, -0.6252903554486355,
+    0.5812391225323427, 0.9410049286289015, -0.07010874970361258, -0.9790862502929408, -0.4617064458585252, 0.7282988413970597, 0.8573001850713569, -0.26263479449335897,
+    -0.9999568453534492, -0.2805167870003365, 0.8475871333976224, 0.7409049468472763, -0.44514607257928507, -0.9826971746225504, -0.08863048688509982, 0.9345553079571122
+]
+
+fn make_table(int size) -> list<float> {
+    list<float> table = []
+    for i in 0..size { table.push(math::sin(TAU * (i / (size as float)))) }
+    return table
+}
+
+fn lookup(float phase, list<float>& table, bool interpolate) -> float {
+    int size = len(table)
+    float position = phase * size
+    int index = position as int
+    float first = table[index]
+    if !interpolate { return first }
+    float next = table[(index + 1) % size]
+    return first + (next - first) * (position - index)
+}
+
+fn measure_direct_sine() {
+    list<float> results = []
+    float started = chrono::monotonic()
+    for phase in phases { results.push(math::sin(phase * TAU)) }
+    float elapsed = chrono::monotonic() - started
+    float largest = 0.0
+    for i in 0..OPERATIONS {
+        float error = math::abs(results[i] - expected[i])
+        if !(error >= 0.0) { perf_bad += 1 }
+        if error > largest { largest = error }
+    }
+    if !(largest <= 0.000002000) { perf_bad += 1 }
+    perf_error_1_max.push(largest)
+    perf_table_1_entries.push(0.0)
+    perf_seconds.push(elapsed)
+}
+
+fn measure_32_entries_nearest_lower_bin() {
+    list<float> table = make_table(32)
+    list<float> results = []
+    float started = chrono::monotonic()
+    for phase in phases { results.push(lookup(phase, &table, false)) }
+    float elapsed = chrono::monotonic() - started
+    float largest = 0.0
+    for i in 0..OPERATIONS {
+        float error = math::abs(results[i] - expected[i])
+        if !(error >= 0.0) { perf_bad += 1 }
+        if error > largest { largest = error }
+    }
+    if !(largest <= 0.196351541) { perf_bad += 1 }
+    perf_error_2_max.push(largest)
+    perf_table_2_entries.push(32.0)
+    perf_variant_2_seconds.push(elapsed)
+}
+
+fn measure_32_entries_interpolated() {
+    list<float> table = make_table(32)
+    list<float> results = []
+    float started = chrono::monotonic()
+    for phase in phases { results.push(lookup(phase, &table, true)) }
+    float elapsed = chrono::monotonic() - started
+    float largest = 0.0
+    for i in 0..OPERATIONS {
+        float error = math::abs(results[i] - expected[i])
+        if !(error >= 0.0) { perf_bad += 1 }
+        if error > largest { largest = error }
+    }
+    if !(largest <= 0.004821143) { perf_bad += 1 }
+    perf_error_3_max.push(largest)
+    perf_table_3_entries.push(32.0)
+    perf_variant_3_seconds.push(elapsed)
+}
+
+fn measure_128_entries_nearest_lower_bin() {
+    list<float> table = make_table(128)
+    list<float> results = []
+    float started = chrono::monotonic()
+    for phase in phases { results.push(lookup(phase, &table, false)) }
+    float elapsed = chrono::monotonic() - started
+    float largest = 0.0
+    for i in 0..OPERATIONS {
+        float error = math::abs(results[i] - expected[i])
+        if !(error >= 0.0) { perf_bad += 1 }
+        if error > largest { largest = error }
+    }
+    if !(largest <= 0.049089385) { perf_bad += 1 }
+    perf_error_4_max.push(largest)
+    perf_table_4_entries.push(128.0)
+    perf_variant_4_seconds.push(elapsed)
+}
+
+fn measure_128_entries_interpolated() {
+    list<float> table = make_table(128)
+    list<float> results = []
+    float started = chrono::monotonic()
+    for phase in phases { results.push(lookup(phase, &table, true)) }
+    float elapsed = chrono::monotonic() - started
+    float largest = 0.0
+    for i in 0..OPERATIONS {
+        float error = math::abs(results[i] - expected[i])
+        if !(error >= 0.0) { perf_bad += 1 }
+        if error > largest { largest = error }
+    }
+    if !(largest <= 0.000303196) { perf_bad += 1 }
+    perf_error_5_max.push(largest)
+    perf_table_5_entries.push(128.0)
+    perf_variant_5_seconds.push(elapsed)
+}
+
+update {
+    int first = chrono::ticks() % 5
+    for i in 0..5 {
+        int variant = (first + i) % 5
+        if variant == 0 {
+            measure_direct_sine()
+        } else if variant == 1 {
+            measure_32_entries_nearest_lower_bin()
+        } else if variant == 2 {
+            measure_32_entries_interpolated()
+        } else if variant == 3 {
+            measure_128_entries_nearest_lower_bin()
+        } else {
+            measure_128_entries_interpolated()
+        }
+    }
+}

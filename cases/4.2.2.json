@@ -1,0 +1,63 @@
+{
+  "id": "4.2.2",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 4 — Bytecode Execution and Control Flow",
+    "4.2 Short-Circuit Evaluation"
+  ],
+  "title": "Guarding an Expensive Predicate",
+  "purpose": "Compare eager and guarded evaluation across two predicate costs and guard hit rates.",
+  "fixture": "fixtures/4.2.2-guarding_an_expensive_predicate.punk",
+  "calls_per_execution": 128,
+  "primary_timing": "Eager, 64 hits, 8 steps",
+  "max_execution_seconds": 0.002,
+  "budget_statistic": "p90",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 50,
+    "batches": 50
+  },
+  "metrics": [
+    {
+      "id": "execution_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_2_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_3_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_4_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_5_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_6_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_7_seconds",
+      "summary": "p90"
+    },
+    {
+      "id": "variant_8_seconds",
+      "summary": "p90"
+    }
+  ],
+  "timing_labels": {
+    "variant_2_seconds": "Eager, 16 hits, 8 steps",
+    "variant_3_seconds": "Eager, 64 hits, 2 steps",
+    "variant_4_seconds": "Eager, 16 hits, 2 steps",
+    "variant_5_seconds": "Guarded, 64 hits, 8 steps",
+    "variant_6_seconds": "Guarded, 16 hits, 8 steps",
+    "variant_7_seconds": "Guarded, 64 hits, 2 steps",
+    "variant_8_seconds": "Guarded, 16 hits, 2 steps"
+  }
+}
