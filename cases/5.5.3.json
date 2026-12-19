@@ -1,0 +1,40 @@
+{
+  "id": "5.5.3",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.5 Cheap Native Calls and Bulk Operations"
+  ],
+  "title": "Small Primitive Draw Submissions",
+  "purpose": "Time script-side native rectangle submission separately from renderer queue execution and flush, and from presentation to the off-screen surface.",
+  "fixture": "fixtures/small_primitive_draw_submissions.punk",
+  "calls_per_execution": 512,
+  "max_execution_seconds": 0.001,
+  "budget_statistic": "p95",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 64,
+    "batches": 30
+  },
+  "metrics": [
+    {
+      "id": "ns_per_call",
+      "summary": "mean"
+    },
+    {
+      "id": "execution_seconds",
+      "summary": "p95"
+    },
+    {
+      "id": "renderer_flush_seconds",
+      "summary": "p95"
+    },
+    {
+      "id": "presentation_seconds",
+      "summary": "p95"
+    }
+  ],
+  "drawing": {
+    "diff_tolerance": 8
+  }
+}

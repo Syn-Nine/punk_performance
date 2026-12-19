@@ -1,0 +1,16 @@
+// Submit 512 filled rectangles in a deterministic 32 by 16 grid.
+game "Small Primitive Draw Submissions"
+
+int perf_calls = 512
+float perf_draw_seconds = 0.0
+
+draw {
+    float started = chrono::monotonic()
+    for row in 0..16 {
+        for column in 0..32 {
+            int color = 8 + ((row + column) % 48)
+            rect([column * 10 + 1, row * 11 + 1], [8, 9], color)
+        }
+    }
+    perf_draw_seconds = chrono::monotonic() - started
+}

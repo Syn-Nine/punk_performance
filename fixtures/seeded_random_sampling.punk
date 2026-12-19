@@ -1,0 +1,60 @@
+// Precompute the control sequence once, then reseed before each timed RNG loop.
+game "Seeded Random Sampling"
+
+int perf_calls = 1000
+int perf_bad = 0
+list<float> perf_seconds = []
+list<float> perf_control_seconds = []
+
+fn control_samples() -> list<int> {
+    random::srand(12345)
+    list<int> values = []
+    for i in 0..1000 {
+        values.push(rand(0, 1000))
+    }
+    return values
+}
+
+list<int> samples = control_samples()
+
+update {
+    int random_total = 0
+    int control_total = 0
+    float random_seconds = 0.0
+    float control_seconds = 0.0
+
+    // Alternate the control's order to balance within-process ordering effects.
+    if chrono::ticks() % 2 == 0 {
+        random::srand(12345)
+        float started = chrono::monotonic()
+        for i in 0..perf_calls {
+            random_total += rand(0, 1000)
+        }
+        random_seconds = chrono::monotonic() - started
+
+        started = chrono::monotonic()
+        for i in 0..perf_calls {
+            control_total += samples[i]
+        }
+        control_seconds = chrono::monotonic() - started
+    } else {
+        float started = chrono::monotonic()
+        for i in 0..perf_calls {
+            control_total += samples[i]
+        }
+        control_seconds = chrono::monotonic() - started
+
+        random::srand(12345)
+        started = chrono::monotonic()
+        for i in 0..perf_calls {
+            random_total += rand(0, 1000)
+        }
+        random_seconds = chrono::monotonic() - started
+    }
+
+    perf_seconds.push(random_seconds)
+    perf_control_seconds.push(control_seconds)
+    if random_total != control_total {
+        perf_bad += 1
+    }
+}

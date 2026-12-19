@@ -14,4 +14,6 @@ Manifests in `cases/` identify each workload by performance book section number.
 
 Reports embed their own plots and raw samples. Comparison mode alternates execution order across process pairs and estimates the interval for mean percentage change by resampling those pairs. The empirical CDFs use individual execution times.
 
+Drawing related tests include the final frame captured after timing, and comparison reports show both frames and a pixel diff. Gray marks exact matches, blue marks RGB differences within the configured tolerance, and red marks differences above it.
+
 Build, sampling, and report-writing progress goes to standard error as the run proceeds. Standard output contains the path to the generated report.

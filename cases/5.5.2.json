@@ -1,0 +1,33 @@
+{
+  "id": "5.5.2",
+  "section_path": [
+    "Part 2 — Language and Virtual Machine",
+    "Chapter 5 — Native Function Calls",
+    "5.5 Cheap Native Calls and Bulk Operations"
+  ],
+  "title": "Seeded Random Sampling",
+  "purpose": "Time one native RNG call per iteration and compare it with reading the same precomputed values under the same loop and accumulation workload.",
+  "fixture": "fixtures/seeded_random_sampling.punk",
+  "calls_per_execution": 1000,
+  "max_execution_seconds": 0.001,
+  "budget_statistic": "p95",
+  "sampling": {
+    "warmup_executions": 16,
+    "executions_per_batch": 64,
+    "batches": 30
+  },
+  "metrics": [
+    {
+      "id": "ns_per_call",
+      "summary": "mean"
+    },
+    {
+      "id": "execution_seconds",
+      "summary": "p95"
+    },
+    {
+      "id": "control_seconds",
+      "summary": "p95"
+    }
+  ]
+}

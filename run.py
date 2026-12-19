@@ -16,6 +16,8 @@ import subprocess
 import sys
 import tempfile
 
+from screenshots import image_report, read_sdl_bmp
+
 
 ROOT = Path(__file__).resolve().parent
 HARNESS = Path("test/perf/runtime/harness.py")
@@ -23,6 +25,14 @@ COLORS = ("#005e83", "#a54019")
 METRICS = {
     ("ns_per_call", "mean"): "Mean time per call (ns)",
     ("execution_seconds", "p95"): "p95 execution time (ms)",
+    ("control_seconds", "p95"): "p95 precomputed control (ms)",
+    ("renderer_flush_seconds", "p95"): "p95 renderer submission and flush (ms)",
+    ("presentation_seconds", "p95"): "p95 presentation (ms)",
+}
+EXTRA_TIMINGS = {
+    "control_seconds": "Precomputed control",
+    "renderer_flush_seconds": "Renderer submission and flush",
+    "presentation_seconds": "Presentation",
 }
 
 
@@ -77,15 +87,25 @@ def load_case(case_id):
         (metric["id"], metric["summary"]) not in METRICS for metric in case["metrics"]
     ):
         raise ValueError(f"unsupported metrics in {path}")
+    if "drawing" in case:
+        tolerance = case["drawing"]["diff_tolerance"]
+        if type(tolerance) is not int or not 0 <= tolerance <= 255:
+            raise ValueError(f"drawing diff tolerance must be an integer from 0 to 255 in {path}")
     return case
 
 
-def measure(executables, harness, case):
+def measure(executables, harness, case, staging):
     sampling = case["sampling"]
     count = sampling["executions_per_batch"]
     batches = sampling["batches"]
     fixture = (ROOT / case["fixture"]).resolve()
     runs = [[] for _ in executables]
+    extra = {
+        metric["id"]: [[] for _ in executables]
+        for metric in case["metrics"] if metric["id"] in EXTRA_TIMINGS
+    }
+    drawing = "drawing" in case
+    screenshots = [None] * len(executables) if drawing else []
     unit = "batch pairs" if len(executables) == 2 else "batches"
     progress(f"Running {case['id']} {case['title']} ({batches} {unit}, {count} timed executions per batch)")
     for batch in range(batches):
@@ -93,20 +113,34 @@ def measure(executables, harness, case):
         if batch % 2:
             order = reversed(order)
         for index in order:
-            result = json.loads(command([
+            args = [
                 sys.executable, str(harness), "sample", "--executable", executables[index],
                 "--fixture", str(fixture), "--warmup", str(sampling["warmup_executions"]),
                 "--executions", str(count),
-            ]))
-            seconds = result["seconds"]
-            if (result["calls_per_execution"] != case["calls_per_execution"] or
-                    len(seconds) != count or any(not math.isfinite(x) or x <= 0 for x in seconds)):
+            ]
+            screenshot = None
+            if drawing:
+                args.append("--drawing")
+                if batch + 1 == batches:
+                    screenshot = staging / f'{case["id"]}-{index}.bmp'
+                    args.extend(["--screenshot", str(screenshot)])
+            elif "control_seconds" in extra:
+                args.append("--control")
+            result = json.loads(command(args))
+            if result["calls_per_execution"] != case["calls_per_execution"]:
                 raise ValueError(f"invalid sample data for case {case['id']}, batch {batch + 1}")
-            runs[index].append(seconds)
+            timings = [(runs[index], result["seconds"])]
+            timings.extend((series[index], result["extra_seconds"][key]) for key, series in extra.items())
+            for series, seconds in timings:
+                if len(seconds) != count or any(not math.isfinite(x) or x <= 0 for x in seconds):
+                    raise ValueError(f"invalid timing data for case {case['id']}, batch {batch + 1}")
+                series.append(seconds)
+            if screenshot is not None:
+                screenshots[index] = read_sdl_bmp(screenshot)
         completed = batch + 1
         if completed == 1 or completed % 5 == 0 or completed == batches:
             progress(f"  {case['id']} completed {completed}/{batches} {unit}")
-    return runs
+    return runs, extra, screenshots
 
 
 def percentile95(values):
@@ -121,16 +155,16 @@ def paired_change(runs):
     return fmean(changes), means[125], means[4874]
 
 
-def cdf(series, labels, budget_ms):
+def cdf(series, labels, title, budget_ms=None):
     width, height = 720, 260
     left, right, top, bottom = 60, 690, 15, 210
-    limit = max(budget_ms, *(max(values) * 1000 for values in series)) * 1.05
+    limit = max(budget_ms or 0, *(max(values) * 1000 for values in series)) * 1.05
 
     def point(x, cumulative):
         return f"{left + x / limit * (right - left):.2f},{bottom - cumulative * (bottom - top):.2f}"
 
     svg = [
-        f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="Empirical CDF of execution times">',
+        f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="Empirical CDF of {escape(title)}">',
         f'<path d="M{left},{top} V{bottom} H{right}" fill="none" stroke="#495461"/>',
     ]
     for tick in range(5):
@@ -139,8 +173,11 @@ def cdf(series, labels, budget_ms):
         y = bottom - fraction * (bottom - top)
         svg.append(f'<text x="{x:.2f}" y="230" text-anchor="middle">{limit * fraction:.3g}</text>')
         svg.append(f'<text x="52" y="{y + 4:.2f}" text-anchor="end">{fraction:.0%}</text>')
-    budget_x = left + budget_ms / limit * (right - left)
-    svg.append(f'<path d="M{budget_x:.2f},{top} V{bottom}" stroke="#626c73" stroke-dasharray="5 4"/>')
+    budget_caption = ""
+    if budget_ms is not None:
+        budget_x = left + budget_ms / limit * (right - left)
+        svg.append(f'<path d="M{budget_x:.2f},{top} V{bottom}" stroke="#626c73" stroke-dasharray="5 4"/>')
+        budget_caption = f" · Dashed line marks the {budget_ms:g} ms budget."
     for values, label, color in zip(series, labels, COLORS):
         points = [point(0, 0)]
         seen = 0
@@ -155,11 +192,18 @@ def cdf(series, labels, budget_ms):
         f'<span style="color:{color}">{label} (n={len(values):,})</span> '
         for label, color, values in zip(labels, COLORS, series)
     )
-    return f'<figure>{"".join(svg)}<figcaption>{legend} · Dashed line marks the {budget_ms:g} ms budget.</figcaption></figure>'
+    return f'<figure>{"".join(svg)}<figcaption>{escape(title)} · {legend}{budget_caption}</figcaption></figure>'
 
 
-def case_report(case, runs, labels):
-    series = [[value for batch in run for value in batch] for run in runs]
+def flatten_batches(runs):
+    return [[value for batch in run for value in batch] for run in runs]
+
+
+def case_report(case, result, labels):
+    runs, extra, screenshots = result
+    series = flatten_batches(runs)
+    extra_series = {key: flatten_batches(values) for key, values in extra.items()}
+    title = "Script draw submission" if screenshots else "Execution time"
     budget = case["max_execution_seconds"]
     stat = case["budget_statistic"]
     headers = "".join(f"<th>{label}</th>" for label in labels)
@@ -170,11 +214,14 @@ def case_report(case, runs, labels):
     rows = []
     for metric in case["metrics"]:
         key = metric["id"], metric["summary"]
+        label = METRICS[key]
         if key[0] == "ns_per_call":
             values = [f"{fmean(x) * 1e9 / case['calls_per_execution']:.2f}" for x in series]
         else:
-            values = [f"{percentile95(x) * 1000:.4f}" for x in series]
-        rows.append(row(METRICS[key], values))
+            values = [f"{percentile95(x) * 1000:.4f}" for x in extra_series.get(key[0], series)]
+            if key[0] == "execution_seconds" and screenshots:
+                label = "p95 script draw submission (ms)"
+        rows.append(row(label, values))
     budget_value = percentile95 if stat == "p95" else max
     rows.append(row(f"Budget ({stat} ≤ {budget * 1000:g} ms)", [
         f"{'PASS' if budget_value(x) <= budget else 'OVER'} ({budget_value(x) * 1000:.4f} ms)"
@@ -193,13 +240,16 @@ def case_report(case, runs, labels):
         )
     groups = "".join(f"<h{level}>{escape(part)}</h{level}>" for level, part in enumerate(case["section_path"], 2))
     counts = case["sampling"]
+    charts = cdf(series, labels, title, budget * 1000)
+    charts += "".join(cdf(values, labels, EXTRA_TIMINGS[key]) for key, values in extra_series.items())
+    frames = image_report(screenshots, labels, case["drawing"]["diff_tolerance"]) if screenshots else ""
     return (
         f'{groups}<section id="case-{case["id"]}"><h5>{case["id"]} {escape(case["title"])}</h5>'
         f'<p>{escape(case["purpose"])}</p><p>{case["calls_per_execution"]:,} calls per execution, '
         f'{counts["batches"]} processes per checkout, {counts["executions_per_batch"]} timed and '
         f'{counts["warmup_executions"]} discarded warmup executions per process.</p>'
         f'<table><thead><tr><th>Metric</th>{headers}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
-        f'{change}{cdf(series, labels, budget * 1000)}</section>'
+        f'{change}{charts}{frames}</section>'
     )
 
 
@@ -219,7 +269,14 @@ def write_report(path, metadata, results):
     raw = json.dumps({
         "environment": metadata,
         "element_unit": "seconds",
-        "cases": [{"manifest": case, "samples": dict(zip(labels, runs))} for case, runs in results],
+        "cases": [
+            {
+                "manifest": case,
+                "samples": dict(zip(labels, runs)),
+                "additional_samples": {key: dict(zip(labels, values)) for key, values in extra.items()},
+            }
+            for case, (runs, extra, _) in results
+        ],
     }, separators=(",", ":"))
     page = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -230,9 +287,13 @@ h1, h2, h3, h4, h5 {{ line-height: 1.25; }} h5 {{ font-size: 1.15rem; }}
 table {{ width: 100%; border-collapse: collapse; }} td, th {{ padding: .45rem .8rem; border-bottom: 1px solid #cbd3d9; text-align: left; }}
 figure {{ margin: 1.2rem 0; }} svg {{ width: 100%; background: #f6f8fa; }} svg text {{ font-size: 12px; }}
 figcaption span {{ margin-right: .7rem; }} pre {{ white-space: pre-wrap; overflow-wrap: anywhere; }}
+.frames {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }}
+.frames figure {{ margin: .25rem 0; }} .frames img {{ display: block; max-width: 100%; height: auto; image-rendering: pixelated; }}
+h6 {{ font-size: 1rem; margin-bottom: .5rem; }}
 </style></head><body><main>
 <h1>Punk Runtime Performance · {heading}</h1><ul>{details}</ul>{same}
-<p>{escape(metadata["compiler"])} · {escape(metadata["platform"])} · headless build, -O2</p>
+<p>{escape(metadata["compiler"])} · {escape(metadata["platform"])} · -O2
+{ "· off-screen SDL software renderer for drawing" if metadata["drawing"] else "· headless" }</p>
 {sections}<details><summary>Raw samples and run metadata (JSON)</summary><pre>{escape(raw)}</pre></details>
 </main></body></html>
 '''
@@ -266,26 +327,31 @@ def main():
         if not compiler:
             raise ValueError(f"C3 compiler not found: {args.c3c}")
         compiler = str(Path(compiler).resolve())
+        cases = [load_case(case_id) for case_id in sorted(set(case_ids), key=lambda x: tuple(map(int, x.split("."))))]
+        drawing = any("drawing" in case for case in cases)
         metadata = {
             "checkouts": [source_metadata(path) for path in checkouts],
             "compiler": command([compiler, "--version"]).splitlines()[0],
             "platform": platform.platform(),
+            "drawing": drawing,
         }
-        cases = [load_case(case_id) for case_id in sorted(set(case_ids), key=lambda x: tuple(map(int, x.split("."))))]
         bindings = args.sdl_bindings.resolve() if args.sdl_bindings else checkouts[-1] / "lib/sdl3.c3l"
         with tempfile.TemporaryDirectory(prefix="punk-perf-") as staging:
             executables = []
             labels = ("baseline", "candidate") if args.compare else ("Punk",)
             for index, (label, item) in enumerate(zip(labels, metadata["checkouts"])):
                 revision = item["revision"] or "Git revision unavailable"
-                progress(f"Building {label} source at {item['path']} ({revision}, headless -O2)")
-                executables.append(command([
+                progress(f"Building {label} source at {item['path']} ({revision}, -O2)")
+                build_args = [
                     sys.executable, str(harness), "build", "--checkout", item["path"],
                     "--work", str(Path(staging) / f"build-{index}"), "--c3c", compiler,
                     "--bindings", str(bindings),
-                ], timeout=190))
+                ]
+                if drawing:
+                    build_args.append("--drawing")
+                executables.append(command(build_args, timeout=190))
                 progress(f"  {label} build complete")
-            results = [(case, measure(executables, harness, case)) for case in cases]
+            results = [(case, measure(executables, harness, case, Path(staging))) for case in cases]
         progress(f"Writing HTML report to {args.output.resolve()}")
         write_report(args.output, metadata, results)
         print(args.output.resolve())
