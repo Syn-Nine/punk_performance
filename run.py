@@ -2,9 +2,11 @@
 """Run Punk runtime benchmarks and write a standalone HTML report."""
 
 import argparse
+from bisect import bisect_right
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from functools import lru_cache
 from html import escape
 import json
 import math
@@ -25,6 +27,8 @@ ROOT = Path(__file__).resolve().parent
 HARNESS = Path("test/perf/runtime/harness.py")
 COLORS = ("#005e83", "#a54019")
 SUMMARY_HIGHLIGHT_PERCENT = 5
+ADAPTIVE_BATCH_COUNTS = (200, 400, 800)
+BOOTSTRAP_RESAMPLES = 4000
 RATIO_SCORES = {
     "vm_c3_ratio": ("execution_seconds", "c3_seconds", "VM / direct C3 runtime"),
     "punk_native_ratio": ("execution_seconds", "native_call_seconds", "Scripted Punk / native call runtime"),
@@ -207,10 +211,15 @@ def load_case(case_id):
     return case
 
 
-def measure(executables, harness, case, staging, *, capture_images=True):
+def measure(executables, harness, case, staging, *, capture_images=True, regression_limit=None):
     sampling = case["sampling"]
     count = sampling["executions_per_batch"]
-    batches = sampling["batches"]
+    targets = [sampling["batches"]]
+    if regression_limit is not None:
+        targets.extend(count for count in ADAPTIVE_BATCH_COUNTS if count > targets[0])
+    look = 0
+    comparison = None
+    history = []
     fixture = (ROOT / case["fixture"]).resolve()
     runs = [[] for _ in executables]
     extra = {
@@ -227,7 +236,7 @@ def measure(executables, harness, case, staging, *, capture_images=True):
     ]
     observations = {key: [[] for _ in executables] for key in case.get("observation_labels", {})}
     progress(f"Running {case['id']} {case['title']}")
-    for batch in range(batches):
+    for batch in range(targets[-1]):
         order = range(len(executables))
         if batch % 2:
             order = reversed(order)
@@ -236,7 +245,7 @@ def measure(executables, harness, case, staging, *, capture_images=True):
             screenshot = None
             if drawing:
                 args.append("--drawing")
-                if capture_images and batch + 1 == batches:
+                if capture_images and batch + 1 == targets[look]:
                     screenshot = staging / f'{case["id"]}-{index}.bmp'
                     args.extend(["--screenshot", str(screenshot)])
             elif list(extra) == ["control_seconds"]:
@@ -262,6 +271,18 @@ def measure(executables, harness, case, staging, *, capture_images=True):
                 runs_for_key[index].extend(values)
             if screenshot is not None:
                 screenshots[index] = read_sdl_bmp(screenshot)
+        if len(runs) == 2 and batch + 1 == targets[look]:
+            comparison = compare_p90(score_batches(case, runs, extra), regression_limit, len(targets))
+            history.append(comparison)
+            if comparison["status"] != "inconclusive" or look + 1 == len(targets):
+                break
+            look += 1
+            progress(f"  {case['id']} interval overlaps the limit or is unavailable. "
+                     f"Extending to {targets[look]} paired batches.")
+    if comparison is not None:
+        comparison = {**comparison, "sampling_history": history}
+        if regression_limit is not None:
+            progress(f"  {case['id']} {comparison['status']} after {comparison['paired_batches']} paired batches")
     profiles = {
         output: {key: [] for key in case.get(field, [])}
         for output, (field, _, _) in PROFILE_SERIES.items()
@@ -284,7 +305,7 @@ def measure(executables, harness, case, staging, *, capture_images=True):
                     runs_for_key.append(values)
     if observations:
         profiles["observations"] = observations
-    return runs, extra, screenshots, profiles
+    return runs, extra, screenshots, profiles, comparison
 
 
 def percentile90(values):
@@ -295,12 +316,75 @@ def percentile98(values):
     return sorted(values)[math.ceil(0.98 * len(values)) - 1]
 
 
-def paired_change(runs):
-    before, after = runs
-    changes = [100 * (fmean(b) / fmean(a) - 1) for a, b in zip(before, after)]
-    rng = random.Random(1)
-    means = sorted(fmean(rng.choices(changes, k=len(changes))) for _ in range(5000))
-    return fmean(changes), means[125], means[4874]
+def weighted_p90(batches):
+    """Find the pooled nearest-rank p90 with integer multiplicities for its batches."""
+    ordered = [sorted(batch) for batch in batches]
+    values = sorted({value for batch in batches for value in batch})
+    rank = math.ceil(0.90 * sum(map(len, batches)))
+
+    @lru_cache(maxsize=512)
+    def hits(index):
+        return tuple(bisect_right(batch, values[index]) for batch in ordered)
+
+    def quantile(weights):
+        low, high = 0, len(values) - 1
+        while low < high:
+            middle = (low + high) // 2
+            if sum(weight * hit for weight, hit in zip(weights, hits(middle))) >= rank:
+                high = middle
+            else:
+                low = middle + 1
+        return values[low]
+
+    return quantile
+
+
+def compare_p90(scoring_runs, limit=None, looks=1):
+    before, after = scoring_runs
+    count = len(before)
+    baseline, candidate = map(percentile90, flatten_batches(scoring_runs))
+    # Allow for repeated looks at the same case. Coverage is approximate for bootstrap intervals.
+    tail = 0.05 / (2 * looks)
+    interval = None
+    if count >= 2:
+        before_p90 = weighted_p90(before)
+        after_p90 = weighted_p90(after)
+        rng = random.Random(1)
+        changes = []
+        for _ in range(BOOTSTRAP_RESAMPLES):
+            weights = [0] * count
+            for index in rng.choices(range(count), k=count):
+                weights[index] += 1
+            changes.append(100 * (after_p90(weights) / before_p90(weights) - 1))
+        changes.sort()
+        last = len(changes) - 1
+        interval = {
+            "confidence_level": 1 - 2 * tail,
+            "lower": changes[math.floor(tail * last)],
+            "upper": changes[math.ceil((1 - tail) * last)],
+        }
+    status = None
+    if limit is not None:
+        status = "inconclusive"
+        if interval is not None:
+            if interval["lower"] > limit:
+                status = "regression"
+            elif interval["upper"] <= limit:
+                status = "within limit"
+    return {
+        "p90_change_percent": 100 * (candidate / baseline - 1),
+        "p90_change_ci_percent": interval,
+        "paired_batches": count,
+        "regression_limit_percent": limit,
+        "status": status,
+    }
+
+
+def format_p90_interval(comparison):
+    interval = comparison["p90_change_ci_percent"]
+    if interval is None:
+        return "Unavailable"
+    return f'{interval["lower"]:+.2f}% to {interval["upper"]:+.2f}%'
 
 
 def cdf(series, labels, title, budget_ms=None, *, ratio=False):
@@ -386,7 +470,7 @@ def summary_report(results, compare):
     threshold = SUMMARY_HIGHLIGHT_PERCENT / 100
     if compare:
         headings = ("Test", "Baseline p90", "Candidate p90", "p90 change",
-                    "Budget", "Baseline status", "Candidate status")
+                    "p90 change CI", "Regression gate", "Budget", "Baseline status", "Candidate status")
         legend = (
             f"Light green marks a candidate p90 score more than {SUMMARY_HIGHLIGHT_PERCENT}% lower "
             f"than the baseline. Light red marks a score more than {SUMMARY_HIGHLIGHT_PERCENT}% higher."
@@ -398,7 +482,7 @@ def summary_report(results, compare):
         f'<th scope="col"><button type="button">{heading}</button></th>' for heading in headings
     )
     rows = []
-    for case, (runs, extra, _, _) in results:
+    for case, (runs, extra, _, _, comparison) in results:
         series = flatten_batches(runs)
         scores = [percentile90(values) for values in flatten_batches(score_batches(case, runs, extra))]
         limit = case["max_execution_seconds"]
@@ -409,13 +493,15 @@ def summary_report(results, compare):
             cells = [f"{score:.2f}×" for score in scores]
         else:
             cells = [f"{score * 1000:.4f} ms" for score in scores]
-        sort_values = [(score, int(ratio_score)) for score in scores]
+        sort_values = {index: (score, int(ratio_score)) for index, score in enumerate(scores)}
         row_style = ""
         if compare:
             baseline, candidate = scores
-            delta = 100 * (candidate / baseline - 1)
-            cells.append(f"{delta:+.2f}%")
-            sort_values.append((delta, 0))
+            delta = comparison["p90_change_percent"]
+            cells.extend([f"{delta:+.2f}%", format_p90_interval(comparison), comparison["status"] or "—"])
+            sort_values[2] = (delta, 0)
+            interval = comparison["p90_change_ci_percent"]
+            sort_values[3] = (interval["lower"], 0) if interval is not None else (0, 1)
             if candidate < baseline * (1 - threshold):
                 row_style = ' class="improved"'
             elif candidate > baseline * (1 + threshold):
@@ -423,7 +509,13 @@ def summary_report(results, compare):
         elif statuses[0] == "FAIL":
             row_style = ' class="flagged"'
         cells.extend([f"{statistic} ≤ {limit * 1000:g} ms", *statuses])
-        cells_html = "".join(f"<td>{cell}</td>" for cell in cells)
+        cells_html = ""
+        for index, cell in enumerate(cells):
+            data = ""
+            if index in sort_values:
+                value, group = sort_values[index]
+                data = f' data-value="{value}" data-group="{group}"'
+            cells_html += f"<td{data}>{cell}</td>"
         case_id = escape(case["id"])
         title = escape(case["title"])
         rows.append(f'<tr{row_style}><th scope="row"><a href="#case-{case_id}">{case_id} {title}</a></th>{cells_html}</tr>')
@@ -435,7 +527,7 @@ def summary_report(results, compare):
 
 
 def case_report(case, result, labels):
-    runs, extra, screenshots, profiles = result
+    runs, extra, screenshots, profiles, comparison = result
     series = flatten_batches(runs)
     extra_series = {key: flatten_batches(values) for key, values in extra.items()}
     timing_labels = EXTRA_TIMINGS | case.get("timing_labels", {})
@@ -502,14 +594,22 @@ def case_report(case, result, labels):
             " at the start of each measured loop, sampled in a separate instrumented batch.</p>"
         )
     change = ""
-    if len(runs) == 2:
-        estimate, low, high = paired_change(scoring_runs)
-        comparison_label = "ratio" if ratio else "runtime"
+    if comparison is not None:
+        interval = comparison["p90_change_ci_percent"]
+        interval_note = "Confidence interval unavailable."
+        if interval is not None:
+            level = f'{100 * interval["confidence_level"]:g}%'
+            interval_note = f'The {level} paired bootstrap interval spans {format_p90_interval(comparison)}.'
         change = (
-            f"<p>Mean paired {comparison_label} change <strong>{estimate:+.2f}%</strong> "
-            f"(95% paired bootstrap interval {low:+.2f}% to {high:+.2f}%, "
-            f"{len(runs[0])} process pairs). Negative favors the candidate.</p>"
+            f'<p>p90 score change <strong>{comparison["p90_change_percent"]:+.2f}%</strong> over '
+            f'{comparison["paired_batches"]} batch pairs. {interval_note} Negative favors the candidate.</p>'
         )
+        if comparison["status"] is not None:
+            batches = ", ".join(str(stage["paired_batches"]) for stage in comparison["sampling_history"])
+            change += (
+                f'<p>Regression limit {comparison["regression_limit_percent"]:+g}%. '
+                f'Result <strong>{comparison["status"]}</strong>. Sampled totals {batches}.</p>'
+            )
     groups = "".join(f"<h{level}>{escape(part)}</h{level}>" for level, part in enumerate(case["section_path"], 2))
     counts = case["sampling"]
     score_note = ""
@@ -528,7 +628,7 @@ def case_report(case, result, labels):
     return (
         f'{groups}<section id="case-{case["id"]}"><h5>{case["id"]} {escape(case["title"])}</h5>'
         f'<p>{escape(case["purpose"])}</p><p>{case["calls_per_execution"]:,} operations per execution, '
-        f'{counts["batches"]} processes per checkout, {counts["executions_per_batch"]} timed and '
+        f'{len(runs[0])} processes per checkout, {counts["executions_per_batch"]} timed and '
         f'{counts["warmup_executions"]} discarded warmup executions per process.</p>'
         f'<table><thead><tr><th>Metric</th>{headers}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
         f'{score_note}{profile_note}{change}{charts}{frames}'
@@ -539,7 +639,7 @@ def case_report(case, result, labels):
 def write_json_report(path, metadata, results):
     labels = ("baseline", "candidate") if len(metadata["checkouts"]) == 2 else ("checkout",)
     cases = []
-    for case, (runs, extra, _, profiles) in results:
+    for case, (runs, extra, _, profiles, comparison) in results:
         scores = list(map(percentile90, flatten_batches(score_batches(case, runs, extra))))
         entry = {
             "id": case["id"],
@@ -550,8 +650,8 @@ def write_json_report(path, metadata, results):
             "budget_statistic": case["budget_statistic"],
             "runs": {},
         }
-        if len(scores) == 2:
-            entry["p90_change_percent"] = 100 * (scores[1] / scores[0] - 1)
+        if comparison is not None:
+            entry.update(comparison)
         for index, label in enumerate(labels):
             times = flatten_batches(runs)[index]
             budget_value = budget_score(case["budget_statistic"], times)
@@ -600,12 +700,13 @@ def write_report(path, metadata, results):
                 "manifest": case,
                 "samples": dict(zip(labels, runs)),
                 "additional_samples": {key: dict(zip(labels, values)) for key, values in extra.items()},
+                **({"comparison": comparison} if comparison is not None else {}),
                 **{
                     output: {key: dict(zip(labels, values)) for key, values in metrics.items()}
                     for output, metrics in profiles.items() if metrics or output == "allocation_counts"
                 },
             }
-            for case, (runs, extra, _, profiles) in results
+            for case, (runs, extra, _, profiles, comparison) in results
         ],
     }, separators=(",", ":"))
     page = f'''<!doctype html>
@@ -694,6 +795,10 @@ def main():
     parser.add_argument("--case", action="append", help="book section number, repeat to select multiple cases")
     parser.add_argument("--jobs", type=int, default=1, metavar="N",
                         help="measure up to N cases concurrently (default: 1)")
+    parser.add_argument("--batches", type=int, metavar="N",
+                        help="override the initial batch count per checkout for each selected case")
+    parser.add_argument("--regression-limit", type=float, metavar="PERCENT",
+                        help="compare against a p90 increase limit, adding pairs up to 200, 400 and 800 as needed")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--output", type=Path, default=Path("report.html"))
     output.add_argument("--json-output", type=Path, metavar="PATH",
@@ -705,6 +810,12 @@ def main():
         parser.error("--jobs must be at least 1")
     if len(args.checkouts) != (2 if args.compare else 1):
         parser.error("--compare requires baseline and candidate directories; single mode requires one")
+    if args.batches is not None and args.batches < 1:
+        parser.error("--batches must be at least 1")
+    if args.regression_limit is not None and (
+        not args.compare or not math.isfinite(args.regression_limit) or args.regression_limit < 0
+    ):
+        parser.error("--regression-limit requires --compare and a finite nonnegative percentage")
     case_ids = args.case or [path.stem for path in (ROOT / "cases").glob("*.json")]
     if not case_ids or any(not re.fullmatch(r"\d+(?:\.\d+)+", case_id) for case_id in case_ids):
         parser.error("select a numeric book section such as 5.5.1")
@@ -720,6 +831,9 @@ def main():
             raise ValueError(f"C3 compiler not found: {args.c3c}")
         compiler = str(Path(compiler).resolve())
         cases = [load_case(case_id) for case_id in sorted(set(case_ids), key=lambda x: tuple(map(int, x.split("."))))]
+        if args.batches is not None:
+            for case in cases:
+                case["sampling"]["batches"] = args.batches
         case_jobs = min(args.jobs, len(cases))
         drawing = any("drawing" in case for case in cases)
         allocations = any(case.get(field) for case in cases for field, _, _ in PROFILE_SERIES.values())
@@ -767,7 +881,7 @@ def main():
             def measure_case(case):
                 try:
                     result = measure(executables, harness, case, staging,
-                                     capture_images=args.json_output is None)
+                                     capture_images=args.json_output is None, regression_limit=args.regression_limit)
                 except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
                     raise ValueError(f"case {case['id']}: {error}") from error
                 return case, result
