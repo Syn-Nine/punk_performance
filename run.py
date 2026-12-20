@@ -4,6 +4,7 @@
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from html import escape
 import json
 import math
@@ -577,6 +578,7 @@ def write_json_report(path, metadata, results):
 
 
 def write_report(path, metadata, results):
+    generated_at = datetime.now().astimezone()
     labels = ["Baseline", "Candidate"] if len(metadata["checkouts"]) == 2 else ["Checkout"]
     heading = "Comparison" if len(labels) == 2 else "Single checkout"
     details = "".join(
@@ -635,6 +637,7 @@ h6 {{ font-size: 1rem; margin-bottom: .5rem; }}
 <p>{escape(metadata["compiler"])} · {escape(metadata["platform"])} · -O2
 { "· off-screen SDL software renderer for drawing" if metadata["drawing"] else "· headless" }
 · {metadata.get("case_jobs", 1)} case worker(s)</p>
+<p>Generated at <time datetime="{generated_at.isoformat(timespec="seconds")}">{escape(generated_at.strftime("%Y-%m-%d %H:%M:%S %Z"))}</time></p>
 {'<p>Parallel sampling may increase timing variance. Use --jobs 1 for final regression checks.</p>'
  if metadata.get("case_jobs", 1) > 1 else ""}
 {summary}{sections}<details><summary>Raw samples and run metadata (JSON)</summary><pre>{escape(raw)}</pre></details>
