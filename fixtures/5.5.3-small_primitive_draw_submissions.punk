@@ -9,7 +9,7 @@ draw {
     for row in 0..16 {
         for column in 0..32 {
             int color = 8 + ((row + column) % 48)
-            rect([column * 10 + 1, row * 11 + 1], [8, 9], color)
+            rectangle([column * 10 + 1, row * 11 + 1], [8, 9], color)
         }
     }
     perf_draw_seconds = chrono::monotonic() - started
