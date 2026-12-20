@@ -9,8 +9,8 @@
   "purpose": "Update the same 64 entities with one, four, or eight math::abs calls per entity. The summary and budget score the eight-call update.",
   "fixture": "fixtures/5.5.4-native_call_density.punk",
   "calls_per_execution": 512,
-  "max_execution_seconds": 0.001,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.00011,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

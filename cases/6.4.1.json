@@ -10,8 +10,8 @@
   "fixture": "fixtures/6.4.1-sequential_strided_and_shuffled_reads.punk",
   "calls_per_execution": 512,
   "primary_timing": "Shuffled, 512 items",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.0000013,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

@@ -10,8 +10,8 @@
   "fixture": "fixtures/6.1.1-direct_and_indexed_list_traversal.punk",
   "calls_per_execution": 256,
   "primary_timing": "Indexed, 256 items",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.0000081,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

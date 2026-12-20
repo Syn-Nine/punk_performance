@@ -10,8 +10,8 @@
   "fixture": "fixtures/8.1.3-numeric_conversion_success_and_failure.punk",
   "calls_per_execution": 256,
   "primary_timing": "Valid int inputs",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.000097,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

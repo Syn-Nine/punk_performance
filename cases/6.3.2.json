@@ -10,8 +10,8 @@
   "fixture": "fixtures/6.3.2-permutation_sorting_with_parallel_fields.punk",
   "calls_per_execution": 1,
   "primary_timing": "Generate permutation",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.000028,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

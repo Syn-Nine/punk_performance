@@ -10,8 +10,8 @@
   "fixture": "fixtures/6.4.2-indexed_writes_into_a_shared_working_set.punk",
   "calls_per_execution": 128,
   "primary_timing": "Shuffled, 512 destinations",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.000037,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

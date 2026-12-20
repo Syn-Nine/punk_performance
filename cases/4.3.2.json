@@ -10,8 +10,8 @@
   "fixture": "fixtures/4.3.2-recursive_and_iterative_tree_traversal.punk",
   "calls_per_execution": 127,
   "primary_timing": "Recursive preorder",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.000096,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

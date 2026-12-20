@@ -10,8 +10,8 @@
   "fixture": "fixtures/11.3.2-relaxation_factors_and_residual_reduction.punk",
   "calls_per_execution": 256,
   "primary_timing": "Relaxation factor 1.5",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.00015,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

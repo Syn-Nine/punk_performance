@@ -10,8 +10,8 @@
   "fixture": "fixtures/4.4.2-n_queens_constraint_search.punk",
   "calls_per_execution": 1,
   "primary_timing": "6 queens from column 1",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.00018,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

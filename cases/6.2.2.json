@@ -10,8 +10,8 @@
   "fixture": "fixtures/6.2.2-object_insertion_into_growing_records.punk",
   "calls_per_execution": 128,
   "primary_timing": "128 existing fields",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.00016,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

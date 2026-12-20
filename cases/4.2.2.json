@@ -10,8 +10,8 @@
   "fixture": "fixtures/4.2.2-guarding_an_expensive_predicate.punk",
   "calls_per_execution": 128,
   "primary_timing": "Eager, 64 hits, 8 steps",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.00013,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

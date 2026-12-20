@@ -10,8 +10,8 @@
   "fixture": "fixtures/10.3.2-rectangular_products_across_shapes.punk",
   "calls_per_execution": 32,
   "primary_timing": "Matrix product 3×4×2",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.0000087,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

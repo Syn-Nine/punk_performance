@@ -6,13 +6,13 @@
     "5.1 VM Dispatch and Direct C3 Baselines"
   ],
   "title": "Matched Punk Function Call",
-  "purpose": "Run the same one-argument integer operation through a Punk function and an equivalent native binding. The runtime budget applies to the native call loop.",
+  "purpose": "Run the same one-argument integer operation through a Punk function and an equivalent native binding. The runtime budget applies to the scripted Punk call loop.",
   "fixture": "fixtures/5.1.2-matched_punk_function_call.punk",
   "calls_per_execution": 512,
-  "primary_timing": "Native call loop",
+  "primary_timing": "Scripted Punk call loop",
   "score_metric": "punk_native_ratio",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.000067,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,
@@ -28,7 +28,7 @@
       "summary": "p90"
     },
     {
-      "id": "punk_call_seconds",
+      "id": "native_call_seconds",
       "summary": "p90"
     }
   ]

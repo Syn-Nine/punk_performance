@@ -10,8 +10,8 @@
   "fixture": "fixtures/9.1.1-square_root_over_positive_input_ranges.punk",
   "calls_per_execution": 512,
   "primary_timing": "Mixed magnitudes",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.000065,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

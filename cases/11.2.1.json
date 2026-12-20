@@ -10,8 +10,8 @@
   "fixture": "fixtures/11.2.1-quarter_circle_sampling_with_prepared_points.punk",
   "calls_per_execution": 512,
   "primary_timing": "Classify prepared pairs",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.00014,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

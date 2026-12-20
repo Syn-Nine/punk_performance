@@ -11,8 +11,8 @@
   "calls_per_execution": 512,
   "primary_timing": "Alternating native target loop",
   "score_metric": "alternating_single_ratio",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.000044,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

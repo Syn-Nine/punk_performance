@@ -9,8 +9,8 @@
   "purpose": "Time one native RNG call per iteration and compare it with reading the same precomputed values under the same loop and accumulation workload.",
   "fixture": "fixtures/5.5.2-seeded_random_sampling.punk",
   "calls_per_execution": 512,
-  "max_execution_seconds": 0.001,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.000084,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

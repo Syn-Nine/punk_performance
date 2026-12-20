@@ -26,7 +26,7 @@ COLORS = ("#005e83", "#a54019")
 SUMMARY_HIGHLIGHT_PERCENT = 5
 RATIO_SCORES = {
     "vm_c3_ratio": ("execution_seconds", "c3_seconds", "VM / direct C3 runtime"),
-    "punk_native_ratio": ("punk_call_seconds", "execution_seconds", "Scripted Punk / native call runtime"),
+    "punk_native_ratio": ("execution_seconds", "native_call_seconds", "Scripted Punk / native call runtime"),
     "alternating_single_ratio": ("execution_seconds", "single_target_seconds", "Alternating / single target runtime"),
 }
 NATIVE_CALL_TIMINGS = {
@@ -59,7 +59,7 @@ METRICS = {
     ("ns_per_call", "mean"): "Mean time per call (ns)",
     ("execution_seconds", "p90"): "p90 execution time (ms)",
     ("c3_seconds", "p90"): "p90 direct C3 loop (ms)",
-    ("punk_call_seconds", "p90"): "p90 scripted Punk call loop (ms)",
+    ("native_call_seconds", "p90"): "p90 native call loop (ms)",
     ("single_target_seconds", "p90"): "p90 single native target loop (ms)",
     **{(key, "p90"): f"p90 paired {label} ratio" for key, (_, _, label) in RATIO_SCORES.items()},
     ("control_seconds", "p90"): "p90 precomputed control (ms)",
@@ -78,7 +78,7 @@ METRICS = {
 EXTRA_TIMINGS = {
     **NATIVE_CALL_TIMINGS,
     "c3_seconds": "Direct C3 loop",
-    "punk_call_seconds": "Scripted Punk call loop",
+    "native_call_seconds": "Native call loop",
     "single_target_seconds": "Single native target loop",
     "control_seconds": "Precomputed control",
     "renderer_flush_seconds": "Renderer submission and flush",
@@ -163,9 +163,9 @@ def load_case(case_id):
     ):
         if type(value) is not int or value < minimum:
             raise ValueError(f"{name} must be an integer of at least {minimum}")
-    if (case["budget_statistic"] not in ("p90", "max") or
+    if (case["budget_statistic"] not in ("p90", "p98", "max") or
             not math.isfinite(case["max_execution_seconds"]) or case["max_execution_seconds"] <= 0):
-        raise ValueError("a positive finite execution budget and p90 or max statistic are required")
+        raise ValueError("a positive finite execution budget and a p90, p98, or max statistic are required")
     metric_keys = {(metric["id"], metric["summary"]) for metric in case["metrics"]}
     for field, keys, reserved in (
         ("timing_labels", {key for key, summary in metric_keys if summary == "p90"}, EXTRA_TIMINGS.keys() | {"execution_seconds"}),
@@ -290,6 +290,10 @@ def percentile90(values):
     return sorted(values)[math.ceil(0.90 * len(values)) - 1]
 
 
+def percentile98(values):
+    return sorted(values)[math.ceil(0.98 * len(values)) - 1]
+
+
 def paired_change(runs):
     before, after = runs
     changes = [100 * (fmean(b) / fmean(a) - 1) for a, b in zip(before, after)]
@@ -370,7 +374,7 @@ def score_batches(case, runs, extra):
 
 
 def budget_score(statistic, values):
-    return max(values) if statistic == "max" else percentile90(values)
+    return {"max": max, "p90": percentile90, "p98": percentile98}[statistic](values)
 
 
 def budget_status(score, limit):
@@ -465,6 +469,9 @@ def case_report(case, result, labels):
                 f"{percentile90(samples) * 1e9 / case['calls_per_execution']:.2f}"
                 for samples in timings
             ]))
+    rows.append(row(f"p98 {escape(title.lower())} (ms)", [
+        f"{percentile98(values) * 1000:.4f}" for values in series
+    ]))
     rows.append(row(f"Budget ({stat} ≤ {budget * 1000:g} ms)", [
         f"{budget_status(score, budget)} ({score * 1000:.4f} ms)"
         for score in (budget_score(stat, values) for values in series)
@@ -551,6 +558,7 @@ def write_json_report(path, metadata, results):
                 "sample_count": len(times),
                 "score_p90": scores[index],
                 "execution_seconds_p90": percentile90(times),
+                "execution_seconds_p98": percentile98(times),
                 "budget_status": budget_status(budget_value, case["max_execution_seconds"]),
                 "additional_timings_p90_seconds": {
                     key: percentile90(flatten_batches(series)[index]) for key, series in extra.items()

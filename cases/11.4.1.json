@@ -10,8 +10,8 @@
   "fixture": "fixtures/11.4.1-forward_radix_2_fft.punk",
   "calls_per_execution": 1,
   "primary_timing": "64-point forward FFT",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.00014,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

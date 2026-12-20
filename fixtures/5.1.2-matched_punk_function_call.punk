@@ -4,7 +4,7 @@ const int CALLS = 512
 int perf_calls = CALLS
 int perf_bad = 0
 list<float> perf_seconds = []
-list<float> perf_punk_call_seconds = []
+list<float> perf_native_call_seconds = []
 
 fn matched_punk(int input) -> int {
     return input + 17
@@ -50,6 +50,6 @@ update {
     if punk_checksum != expected || native_checksum != expected {
         perf_bad += 1
     }
-    perf_seconds.push(native_seconds)
-    perf_punk_call_seconds.push(punk_seconds)
+    perf_seconds.push(punk_seconds)
+    perf_native_call_seconds.push(native_seconds)
 }

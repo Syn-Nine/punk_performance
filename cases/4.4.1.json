@@ -10,8 +10,8 @@
   "fixture": "fixtures/4.4.1-fannkuch_permutation_flips.punk",
   "calls_per_execution": 32,
   "primary_timing": "Permutation ranks 64 to 95",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.00014,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

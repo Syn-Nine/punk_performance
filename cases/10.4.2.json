@@ -10,8 +10,8 @@
   "fixture": "fixtures/10.4.2-regular_and_irregular_sparse_row_patterns.punk",
   "calls_per_execution": 16,
   "primary_timing": "Irregular, 4 entries per row",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.00032,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

@@ -11,8 +11,8 @@
   "native_calls": true,
   "calls_per_execution": 128,
   "primary_timing": "New 512-byte string",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.000031,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

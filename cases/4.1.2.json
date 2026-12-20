@@ -10,8 +10,8 @@
   "fixture": "fixtures/4.1.2-predictable_and_mixed_branch_streams.punk",
   "calls_per_execution": 256,
   "primary_timing": "Shuffled flags",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.000047,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

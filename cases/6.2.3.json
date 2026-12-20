@@ -10,8 +10,8 @@
   "fixture": "fixtures/6.2.3-object_entry_iteration.punk",
   "calls_per_execution": 256,
   "primary_timing": "128 object entries",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.00019,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

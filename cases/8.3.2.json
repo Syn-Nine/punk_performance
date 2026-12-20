@@ -10,8 +10,8 @@
   "fixture": "fixtures/8.3.2-serializing_nested_records.punk",
   "calls_per_execution": 16,
   "primary_timing": "Serialize nested records",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.00015,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

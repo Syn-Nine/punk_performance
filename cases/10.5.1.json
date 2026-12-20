@@ -10,8 +10,8 @@
   "fixture": "fixtures/10.5.1-lu_factorization_with_partial_pivoting.punk",
   "calls_per_execution": 16,
   "primary_timing": "4×4 with a pivot swap",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.00020,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

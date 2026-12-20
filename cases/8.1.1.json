@@ -10,8 +10,8 @@
   "fixture": "fixtures/8.1.1-string_search_by_length_and_match_position.punk",
   "calls_per_execution": 512,
   "primary_timing": "Miss, 192 characters",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.00021,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

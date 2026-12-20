@@ -10,8 +10,8 @@
   "fixture": "fixtures/9.2.3-dot_and_cross_product_throughput.punk",
   "calls_per_execution": 512,
   "primary_timing": "Cross products",
-  "max_execution_seconds": 0.002,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.00016,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

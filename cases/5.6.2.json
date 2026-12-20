@@ -12,8 +12,8 @@
   "native_workloads": true,
   "primary_timing": "Punk workload",
   "score_metric": "vm_c3_ratio",
-  "max_execution_seconds": 0.008,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.0000032,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,

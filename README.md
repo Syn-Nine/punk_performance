@@ -10,7 +10,7 @@ python3 run.py --compare ../punk ../punk --case 5.5.1 --output compare.html
 
 Supply `--c3c /path/to/c3c` to select the compiler and `--sdl-bindings /path/to/unpacked/sdl3.c3l` to override the bindings in the single or candidate checkout. Both builds use those same inputs with the engine's headless staging helper and `-O2`. Comparison checkout order is baseline followed by candidate. Repeating the path exercises the same-checkout control. Omit `--case` to run all manifests. Repeat `--case` to run multiple individual cases.
 
-Manifests in `cases/` identify each workload by performance book section number. Each process warms up, then collects individual execution times from Punk's monotonic clock inside the fixture. The runtime budget applies to a single execution, evaluated at the statistic in the manifest. A budget miss appears in the report. Build failures, fixture validation failures, and missing samples fail the command.
+Manifests in `cases/` identify each workload by performance book section number. Each process warms up, then collects individual execution times from Punk's monotonic clock inside the fixture. Execution budgets use the nearest-rank p98 of the Punk workload. The HTML case details and JSON results include this timing. A budget miss appears in the report. Build failures, fixture validation failures, and missing samples fail the command.
 
 Reports embed their own plots and raw samples. Comparison mode alternates execution order across process pairs and estimates the interval for mean percentage change by resampling those pairs. The empirical CDFs use individual execution times.
 

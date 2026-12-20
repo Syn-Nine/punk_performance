@@ -10,8 +10,8 @@
   "fixture": "fixtures/7.1.4-string_assignment_and_first_mutation.punk",
   "calls_per_execution": 128,
   "primary_timing": "Long string assignment",
-  "max_execution_seconds": 0.001,
-  "budget_statistic": "p90",
+  "max_execution_seconds": 0.000011,
+  "budget_statistic": "p98",
   "sampling": {
     "warmup_executions": 16,
     "executions_per_batch": 50,
